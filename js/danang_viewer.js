@@ -45,7 +45,7 @@
   }
 
   // ==================== 1. AUTO DEVICE & QUALITY PROFILE ====================
-  const deviceProfile = { type: 'desktop', input: 'mouse', isMobile: false, isTouch: false };
+  const deviceProfile = { type: 'desktop', input: 'mouse', isMobile: false, isTouch: false, isSoftwareGpu: false, gpuRenderer: '' };
   function detectDeviceProfile() {
     const w = window.innerWidth;
     const h = window.innerHeight;
@@ -76,17 +76,20 @@
     isInteracting: false,
   };
 
+  const INTERACT_RESTORE_MS = 180;
+
   function getTargetBaseDpr() {
     const dpr = window.devicePixelRatio || 1;
     if (qualityState.tier === 'mobile') return 1.0;
     if (qualityState.tier === 'balanced') return Math.min(dpr, 1.5);
     if (qualityState.tier === 'ultra') return Math.min(dpr, 2.0);
+    if (deviceProfile.isSoftwareGpu) return 1.0;
     return deviceProfile.isMobile ? Math.min(dpr, 1.35) : Math.min(dpr, 1.85);
   }
 
   function getInteractiveDpr(baseDpr) {
     if (!qualityState.adaptiveDpr) return baseDpr;
-    return deviceProfile.isMobile ? Math.min(baseDpr, 0.85) : Math.min(1.15, Math.max(0.85, baseDpr * 0.72));
+    return Math.max(0.75, Math.min(baseDpr, Number((baseDpr * 0.78).toFixed(2))));
   }
 
   // ==================== 2. THREE.JS SCENE, SKY DOME & LIGHTING ====================
@@ -97,23 +100,33 @@
     stencil: false,
     logarithmicDepthBuffer: true,
   });
+  try {
+    const glCtx = renderer.getContext();
+    const dbgInfo = glCtx && glCtx.getExtension('WEBGL_debug_renderer_info');
+    const gpuStr = String(
+      (dbgInfo ? glCtx.getParameter(dbgInfo.UNMASKED_RENDERER_WEBGL) : (glCtx ? glCtx.getParameter(glCtx.RENDERER) : '')) || ''
+    );
+    deviceProfile.gpuRenderer = gpuStr;
+    deviceProfile.isSoftwareGpu = /SWIFTSHADER|LLVMPIPE|SOFTPIPE|MICROSOFT BASIC RENDER/i.test(gpuStr);
+  } catch (_) {}
   qualityState.appliedDpr = getTargetBaseDpr();
   renderer.setPixelRatio(qualityState.appliedDpr);
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.02;
+  renderer.toneMappingExposure = 1.08;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = deviceProfile.isSoftwareGpu ? THREE.BasicShadowMap : THREE.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
   container.appendChild(renderer.domElement);
 
   function setRendererDprIfNeeded(nextDpr, force) {
-    const clamped = Math.max(0.7, Math.min(2.0, nextDpr));
-    if (!force && Math.abs(clamped - qualityState.appliedDpr) < 0.06) return;
+    const clamped = Math.max(0.75, Math.min(2.0, nextDpr));
+    if (!force && Math.abs(clamped - qualityState.appliedDpr) < 0.02) return;
     const now = performance.now();
-    if (!force && now - qualityState.lastDprChangeAt < 180) return;
+    if (!force && now - qualityState.lastDprChangeAt < INTERACT_RESTORE_MS) return;
+    if (Math.abs(clamped - qualityState.appliedDpr) < 0.01) return;
     qualityState.appliedDpr = clamped;
     qualityState.lastDprChangeAt = now;
     renderer.setPixelRatio(clamped);
@@ -122,16 +135,16 @@
   if (perfDprReadout) perfDprReadout.textContent = `DPR ${qualityState.appliedDpr.toFixed(2)}×`;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xcce4f7);
-  scene.fog = new THREE.FogExp2(0xcce4f7, 0.000016);
+  scene.background = new THREE.Color(0xd6ebfa);
+  scene.fog = new THREE.Fog(0xd6ebfa, 2600, 62000);
 
   const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 3.5, 160000);
 
   // Sky Dome Gradient cho vùng biển núi Đà Nẵng
   const skyUniforms = {
-    topColor: { value: new THREE.Color(0x2867a8) },
-    horizonColor: { value: new THREE.Color(0xd5e8f8) },
-    bottomColor: { value: new THREE.Color(0x13384f) },
+    topColor: { value: new THREE.Color(0x1e5ca3) },
+    horizonColor: { value: new THREE.Color(0xd6ebfa) },
+    bottomColor: { value: new THREE.Color(0x11415e) },
   };
   const skyDome = new THREE.Mesh(
     new THREE.SphereGeometry(95000, 32, 16),
@@ -158,12 +171,12 @@
   skyDome.frustumCulled = false;
   scene.add(skyDome);
 
-  const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x334155, 0.85);
+  const hemiLight = new THREE.HemisphereLight(0xd8eeff, 0x4d5e54, 0.84);
   scene.add(hemiLight);
 
-  const sunLight = new THREE.DirectionalLight(0xfff6e5, 2.05);
+  const sunLight = new THREE.DirectionalLight(0xfff4de, 2.15);
   sunLight.castShadow = true;
-  const shadowRes = deviceProfile.isMobile ? 1024 : 2048;
+  const shadowRes = (deviceProfile.isMobile || deviceProfile.isSoftwareGpu) ? 1024 : 2048;
   sunLight.shadow.mapSize.set(shadowRes, shadowRes);
   if (shadowResLabel) shadowResLabel.textContent = `Bóng đổ thực ${shadowRes}px`;
   sunLight.shadow.camera.near = 200;
@@ -173,7 +186,11 @@
   scene.add(sunLight);
   scene.add(sunLight.target);
 
-  // Nhóm phân tầng lớp dữ liệu
+  const pbrStudio = window.DanangPbrStudio
+    ? window.DanangPbrStudio.create(renderer, scene, { sunLight, hemiLight, skyUniforms })
+    : null;
+
+  // Nhóm phân tầng lớp dữ liệu (tĩnh toàn cục: matrixAutoUpdate = false)
   const groups = {
     terrain: new THREE.Group(),
     buildings: new THREE.Group(),
@@ -185,7 +202,28 @@
     grid: new THREE.Group(),
     measure: new THREE.Group(),
   };
-  Object.values(groups).forEach(g => scene.add(g));
+  let frozenMeshCount = 0;
+  let totalStaticMeshCount = 0;
+  function freezeStaticObject(obj) {
+    if (!obj) return;
+    obj.updateMatrix();
+    obj.matrixAutoUpdate = false;
+    obj.updateMatrixWorld(true);
+    if (obj.isMesh && !obj.userData._countedStatic) {
+      obj.userData._countedStatic = true;
+      totalStaticMeshCount++;
+      frozenMeshCount++;
+    }
+  }
+  function freezeStaticTree(root) {
+    if (!root) return;
+    root.traverse(o => freezeStaticObject(o));
+  }
+
+  Object.entries(groups).forEach(([key, g]) => {
+    scene.add(g);
+    if (key !== 'measure') freezeStaticObject(g);
+  });
   groups.grid.visible = false;
 
   const layerVisible = {
@@ -234,11 +272,24 @@
     v.y = Math.max(-2, Math.min(1800, v.y));
   }
 
-  function updateSunShadowBox(isMoving) {
+  const STREAM_SHADOW_COOLDOWN_MS = 5000;
+  let forceShadowNextIdle = false;
+  let framesSinceShadowUpdate = 0;
+
+  function updateSunShadowBox(isMoving, forceImmediate) {
+    if (qualityState.isInteracting || Boolean(camState.flyAnim)) {
+      renderer.shadowMap.needsUpdate = false;
+      shadowDirty = true;
+      return;
+    }
+    if (!shadowDirty && !forceImmediate) return;
     const now = performance.now();
-    if (!shadowDirty) return;
-    if (isMoving && now - lastShadowUpdateAt < 180) return;
-    const span = Math.max(1200, Math.min(16000, camState.dist * 0.85));
+    if (!forceImmediate) {
+      if (isMoving && now - lastShadowUpdateAt < INTERACT_RESTORE_MS) return;
+      const streamingActive = activeLoads > 0 || activeHeroLoads > 0 || pendingCommitQueue.length > 0;
+      if (streamingActive && lastShadowUpdateAt > 0) return;
+    }
+    const span = Math.max(1200, Math.min(12000, camState.dist * 0.72));
     const tx = Math.round(camState.target.x / 50) * 50;
     const ty = Math.round(camState.target.y / 10) * 10;
     const tz = Math.round(camState.target.z / 50) * 50;
@@ -255,7 +306,9 @@
     sunLight.updateMatrixWorld();
     renderer.shadowMap.needsUpdate = true;
     shadowDirty = false;
+    forceShadowNextIdle = false;
     lastShadowUpdateAt = now;
+    framesSinceShadowUpdate = 0;
   }
 
   function applyCameraTransform(isMoving) {
@@ -277,6 +330,10 @@
     camera.updateMatrixWorld();
     skyDome.position.copy(camera.position);
 
+    if (pbrStudio) {
+      pbrStudio.updateFogRange(camState.dist, currentFogPct);
+    }
+
     if (compassNeedle) {
       const deg = Math.round((-camState.yaw * 180 / Math.PI) * 2) * 0.5;
       if (deg !== lastCompassDeg) {
@@ -291,7 +348,14 @@
         tiltToggleLabel.textContent = is2DNow ? '2D' : '3D';
       }
     }
-    updateSunShadowBox(isMoving);
+    if (isMoving) {
+      shadowDirty = true;
+    }
+    if (qualityState.isInteracting || Boolean(camState.flyAnim)) {
+      renderer.shadowMap.needsUpdate = false;
+    } else if (shadowDirty || forceShadowNextIdle) {
+      updateSunShadowBox(false, forceShadowNextIdle);
+    }
   }
 
   function flyTo(x, z, dist = 3200, y = 15, pitch = 0.50, optYaw) {
@@ -582,16 +646,26 @@
     mat.needsUpdate = true;
   }
 
-  function registerMaterialFeatures(mat, isLandmark) {
+  function registerMaterialFeatures(mat, isLandmark, assetId, meshName, isMicroblock) {
     if (!mat) return;
     patchHighriseFacadeShader(mat);
+    if (pbrStudio) {
+      pbrStudio.enhanceMaterial(mat, { isLandmark: Boolean(isLandmark), isMicroblock: Boolean(isMicroblock), assetId, meshName });
+      return;
+    }
     const nm = (mat.name || '').toUpperCase();
     if (nm.includes('TERRAIN') || nm.includes('WATER') || nm.includes('TREE')) return;
     if (mat.emissive && !nightGlowMats.has(mat)) {
-      const isFacade = nm.includes('FACADE');
-      const isRoad = nm.includes('ROAD');
-      mat.userData.nightColor = new THREE.Color(isFacade ? 0xffdfb0 : isRoad ? 0x64748b : 0x3b485e);
-      mat.userData.nightMax = isLandmark ? 0.55 : isFacade ? 0.42 : isRoad ? 0.10 : 0.03;
+      const emSum = mat.emissive.r + mat.emissive.g + mat.emissive.b;
+      if (mat.emissiveMap || emSum > 0.05) {
+        mat.userData.nightColor = mat.emissive.clone();
+        mat.userData.nightMax = isLandmark ? 1.45 : 1.15;
+      } else {
+        const isFacade = nm.includes('FACADE');
+        const isRoad = nm.includes('ROAD');
+        mat.userData.nightColor = new THREE.Color(isFacade ? 0xffdfb0 : isRoad ? 0x64748b : 0x3b485e);
+        mat.userData.nightMax = isLandmark ? 0.55 : isFacade ? 0.42 : isRoad ? 0.10 : 0.03;
+      }
       nightGlowMats.add(mat);
       mat.emissive.copy(mat.userData.nightColor);
       mat.emissiveIntensity = currentNightFactor * mat.userData.nightMax;
@@ -599,6 +673,12 @@
   }
 
   function updateAtmosphere() {
+    if (pbrStudio) {
+      pbrStudio.applyAtmosphere(currentMinutes, currentFogPct, currentNightFactor, camState.dist);
+      shadowDirty = true;
+      forceShadowNextIdle = true;
+      return;
+    }
     const t = currentMinutes / 1440; // 0..1
     const sunAngle = (t - 0.25) * Math.PI * 2;
     const elev = Math.sin(sunAngle);
@@ -636,8 +716,11 @@
       hemiLight.groundColor.setHex(0x334155);
       hemiLight.intensity = 0.85;
     }
-    scene.fog.color.copy(skyUniforms.horizonColor.value);
-    scene.fog.density = 0.000004 + (currentFogPct / 100) * 0.000045;
+    if (scene.fog && scene.fog.isFog) {
+      scene.fog.color.copy(skyUniforms.horizonColor.value);
+      scene.fog.near = Math.max(1800, Math.min(9500, camState.dist * 1.1));
+      scene.fog.far = scene.fog.near + Math.max(14000, 56000 - (currentFogPct / 100) * 38000);
+    }
     nightGlowMats.forEach(m => {
       m.emissive.copy(m.userData.nightColor);
       m.emissiveIntensity = currentNightFactor * m.userData.nightMax;
@@ -646,12 +729,13 @@
       seaMaterial.color.setHex(isNight ? 0x092438 : isGolden ? 0x1d526b : 0x155d7d);
     }
     shadowDirty = true;
+    forceShadowNextIdle = true;
   }
 
   // ==================== 6. GLTF / DRACO STREAMER & TREE INSTANCES ====================
   const dracoLoader = new THREE.DRACOLoader();
   dracoLoader.setDecoderPath('./js/vendor/draco/');
-  dracoLoader.setWorkerLimit(2);
+  dracoLoader.setWorkerLimit(deviceProfile.isMobile ? 2 : Math.min(4, Math.max(2, (navigator.hardwareConcurrency || 4) - 1)));
   const gltfLoader = new THREE.GLTFLoader();
   gltfLoader.setDRACOLoader(dracoLoader);
 
@@ -669,6 +753,7 @@
   const queuedIds = new Set();
   const tileQueue = [];
   const heroAssetQueue = [];
+  const pendingCommitQueue = [];
   const labelEntries = [];
   let activeLoads = 0;
   let activeHeroLoads = 0;
@@ -677,6 +762,7 @@
   let seaMaterial = null;
   let readyLandmarkCutouts = [];
   let readyMicroblockCutouts = [];
+  let orbitalHideLowrise = true;
 
   function classifyMeshLayer(name) {
     const s = (name || '').toUpperCase();
@@ -684,6 +770,78 @@
     if (s.includes('WATER') || s.includes('SEA')) return 'water';
     if (s.includes('ROAD')) return 'roads';
     return 'buildings';
+  }
+
+  function getLodBias() {
+    return (deviceProfile.isMobile || deviceProfile.isSoftwareGpu) ? 0.65 : 1.0;
+  }
+
+  function updateTileDistanceLod(entry, hideLowriseFlag) {
+    if (!entry || !entry.tile) return;
+    const dCam = camState.dist;
+    const dTile = Math.hypot(entry.tile.center_x - camState.target.x, entry.tile.center_z - camState.target.z);
+    if (entry.treeGroup) {
+      const showTrees = layerVisible.trees && dCam < 17500 && dTile < Math.max(14500, dCam * 1.15);
+      if (entry.treeGroup.visible !== showTrees) entry.treeGroup.visible = showTrees;
+    }
+    if (entry.lowriseMeshes && entry.lowriseMeshes.length) {
+      const maxLowriseDist = Math.max(7800, Math.min(14500, dCam * 2.4));
+      const showLowrise = !hideLowriseFlag && dTile < maxLowriseDist;
+      for (let i = 0; i < entry.lowriseMeshes.length; i++) {
+        const m = entry.lowriseMeshes[i];
+        if (m.visible !== showLowrise) m.visible = showLowrise;
+      }
+    }
+    if (entry.roadMeshes && entry.roadMeshes.length) {
+      const showRoads = layerVisible.roads && dTile < Math.max(9500, dCam * 1.4);
+      for (let i = 0; i < entry.roadMeshes.length; i++) {
+        if (entry.roadMeshes[i].visible !== showRoads) entry.roadMeshes[i].visible = showRoads;
+      }
+    }
+    if (entry.lowriseChunks && entry.lowriseChunks.length) {
+      const lb = getLodBias();
+      const maxChunkDist = qualityState.isInteracting
+        ? Math.max(1300, Math.min(7500, dCam * 0.90 * lb))
+        : Math.max(1800, Math.min(10500, dCam * 1.35 * lb));
+      const allowParapet = !qualityState.isInteracting && dCam < 1800;
+      for (let i = 0; i < entry.lowriseChunks.length; i++) {
+        const ch = entry.lowriseChunks[i];
+        const dc = Math.hypot(ch.cx - camState.target.x, ch.cz - camState.target.z);
+        const show = !hideLowriseFlag && (ch.isParapet ? (allowParapet && dc < 2400) : (dc < maxChunkDist));
+        if (ch.mesh.visible !== show) ch.mesh.visible = show;
+      }
+    }
+  }
+
+  function updateHeroVisibilityLod(entry, maxDist) {
+    if (!entry || !entry.meshes || typeof entry.x !== 'number') return;
+    const d = Math.hypot(entry.x - camState.target.x, entry.z - camState.target.z);
+    const vis = d <= maxDist;
+    for (let i = 0; i < entry.meshes.length; i++) {
+      if (entry.meshes[i].visible !== vis) entry.meshes[i].visible = vis;
+    }
+  }
+
+  function updateDistanceLods(force) {
+    const dCam = camState.dist;
+    if (orbitalHideLowrise && dCam <= 19500) {
+      orbitalHideLowrise = false;
+    } else if (!orbitalHideLowrise && dCam > 21000) {
+      orbitalHideLowrise = true;
+    } else if (!force && loadedTiles.size === 0 && loadedLandmarks.size === 0 && loadedMicroblocks.size === 0) {
+      return;
+    }
+    loadedTiles.forEach(entry => updateTileDistanceLod(entry, orbitalHideLowrise));
+    const lb = getLodBias();
+    const interacting = qualityState.isInteracting;
+    const maxLmDist = interacting
+      ? Math.max(1200, Math.min(24000, dCam * 0.95 * lb))
+      : Math.max(1800, Math.min(34000, dCam * 1.45 * lb));
+    const maxMbDist = interacting
+      ? Math.max(900, Math.min(10000, dCam * 0.65 * lb))
+      : Math.max(1150, Math.min(14000, dCam * 0.90 * lb));
+    loadedLandmarks.forEach(e => updateHeroVisibilityLod(e, maxLmDist));
+    loadedMicroblocks.forEach(e => updateHeroVisibilityLod(e, maxMbDist));
   }
 
   function updateStatsUI() {
@@ -701,7 +859,8 @@
     if (mpProg) mpProg.textContent = `${readyCount}/${total}`;
     if (minimapFabCount) minimapFabCount.textContent = `${readyCount}/${total}`;
     if (streamProgressWrap && streamProgressBar && streamProgressText) {
-      const busy = activeLoads > 0 || tileQueue.length > 0;
+      const pendingTiles = pendingCommitQueue.some(c => c.kind === 'tile');
+      const busy = activeLoads > 0 || tileQueue.length > 0 || pendingTiles;
       streamProgressWrap.hidden = !busy;
       if (busy) {
         const pct = Math.min(100, Math.round((readyCount / total) * 100));
@@ -753,17 +912,16 @@
           tGroup.add(inst);
         });
         groups.trees.add(tGroup);
+        freezeStaticTree(tGroup);
         entry.treeGroup = tGroup;
         entry.treeCount = count;
         totalTreesRendered += count;
+        updateTileDistanceLod(entry, orbitalHideLowrise);
         updateStatsUI();
       })
       .catch(() => {});
   }
 
-  const _cutV0 = new THREE.Vector3();
-  const _cutV1 = new THREE.Vector3();
-  const _cutV2 = new THREE.Vector3();
   const _cutBox = new THREE.Box3();
 
   function buildActiveCutouts() {
@@ -828,72 +986,127 @@
 
     if (!geo.boundingBox) geo.computeBoundingBox();
     _cutBox.copy(geo.boundingBox).applyMatrix4(mesh.matrixWorld);
-    let hitsAny = false;
+
+    const localBoxes = [];
     if (hasBoxes) {
       for (let i = 0; i < boxes.length; i++) {
         const b = boxes[i];
         if (_cutBox.max.x >= b.xMin && _cutBox.min.x <= b.xMax && _cutBox.max.z >= b.zMin && _cutBox.min.z <= b.zMax) {
-          hitsAny = true;
-          break;
+          localBoxes.push(b);
         }
       }
     }
-    if (!hitsAny && hasCircles) {
+    const localCircles = [];
+    if (hasCircles) {
       for (let i = 0; i < circles.length; i++) {
         const c = circles[i];
         if (_cutBox.max.x >= c.x - c.r && _cutBox.min.x <= c.x + c.r && _cutBox.max.z >= c.z - c.r && _cutBox.min.z <= c.z + c.r) {
-          hitsAny = true;
-          break;
+          localCircles.push(c);
         }
       }
     }
-    if (!hitsAny) return;
+    const nBoxes = localBoxes.length;
+    const nCircles = localCircles.length;
+    if (nBoxes === 0 && nCircles === 0) return;
 
     const idxAttr = geo.index;
     const triCount = idxAttr ? Math.floor(idxAttr.count / 3) : Math.floor(pos.count / 3);
-    const kept = [];
+    if (triCount <= 0) return;
+
+    const kept = pos.count > 65535 ? new Uint32Array(triCount * 3) : new Uint16Array(triCount * 3);
+    let keptLen = 0;
     let dropped = 0;
-    const mw = mesh.matrixWorld;
+
+    const isDirectF32 = !pos.isInterleavedBufferAttribute && pos.itemSize === 3 && pos.array instanceof Float32Array;
+    const pa = isDirectF32 ? pos.array : null;
+    const idxArr = idxAttr && !idxAttr.isInterleavedBufferAttribute ? idxAttr.array : null;
+
+    const me = mesh.matrixWorld.elements;
+    const m0 = me[0], m4 = me[4], m8 = me[8], m12 = me[12];
+    const m2 = me[2], m6 = me[6], m10 = me[10], m14 = me[14];
+    const isIdentity = m0 === 1 && m4 === 0 && m8 === 0 && m12 === 0 && m2 === 0 && m6 === 0 && m10 === 1 && m14 === 0;
 
     for (let t = 0; t < triCount; t++) {
-      const i0 = idxAttr ? idxAttr.getX(t * 3) : t * 3;
-      const i1 = idxAttr ? idxAttr.getX(t * 3 + 1) : t * 3 + 1;
-      const i2 = idxAttr ? idxAttr.getX(t * 3 + 2) : t * 3 + 2;
-      _cutV0.fromBufferAttribute(pos, i0).applyMatrix4(mw);
-      _cutV1.fromBufferAttribute(pos, i1).applyMatrix4(mw);
-      _cutV2.fromBufferAttribute(pos, i2).applyMatrix4(mw);
+      const b3 = t * 3;
+      const i0 = idxArr ? idxArr[b3] : (idxAttr ? idxAttr.getX(b3) : b3);
+      const i1 = idxArr ? idxArr[b3 + 1] : (idxAttr ? idxAttr.getX(b3 + 1) : b3 + 1);
+      const i2 = idxArr ? idxArr[b3 + 2] : (idxAttr ? idxAttr.getX(b3 + 2) : b3 + 2);
+
+      let x0, z0, x1, z1, x2, z2;
+      if (isDirectF32) {
+        const p0 = i0 * 3, p1 = i1 * 3, p2 = i2 * 3;
+        if (isIdentity) {
+          x0 = pa[p0]; z0 = pa[p0 + 2];
+          x1 = pa[p1]; z1 = pa[p1 + 2];
+          x2 = pa[p2]; z2 = pa[p2 + 2];
+        } else {
+          x0 = m0 * pa[p0] + m4 * pa[p0 + 1] + m8 * pa[p0 + 2] + m12;
+          z0 = m2 * pa[p0] + m6 * pa[p0 + 1] + m10 * pa[p0 + 2] + m14;
+          x1 = m0 * pa[p1] + m4 * pa[p1 + 1] + m8 * pa[p1 + 2] + m12;
+          z1 = m2 * pa[p1] + m6 * pa[p1 + 1] + m10 * pa[p1 + 2] + m14;
+          x2 = m0 * pa[p2] + m4 * pa[p2 + 1] + m8 * pa[p2 + 2] + m12;
+          z2 = m2 * pa[p2] + m6 * pa[p2 + 1] + m10 * pa[p2 + 2] + m14;
+        }
+      } else {
+        const ax0 = pos.getX(i0), ay0 = pos.getY(i0), az0 = pos.getZ(i0);
+        const ax1 = pos.getX(i1), ay1 = pos.getY(i1), az1 = pos.getZ(i1);
+        const ax2 = pos.getX(i2), ay2 = pos.getY(i2), az2 = pos.getZ(i2);
+        x0 = m0 * ax0 + m4 * ay0 + m8 * az0 + m12;
+        z0 = m2 * ax0 + m6 * ay0 + m10 * az0 + m14;
+        x1 = m0 * ax1 + m4 * ay1 + m8 * az1 + m12;
+        z1 = m2 * ax1 + m6 * ay1 + m10 * az1 + m14;
+        x2 = m0 * ax2 + m4 * ay2 + m8 * az2 + m12;
+        z2 = m2 * ax2 + m6 * ay2 + m10 * az2 + m14;
+      }
 
       let skip = false;
-      if (requireAllVertsInBox && hasBoxes) {
-        for (let k = 0; k < boxes.length; k++) {
-          const b = boxes[k];
+      if (requireAllVertsInBox && nBoxes > 0) {
+        for (let k = 0; k < nBoxes; k++) {
+          const b = localBoxes[k];
           if (
-            _cutV0.x >= b.xMin && _cutV0.x <= b.xMax && _cutV0.z >= b.zMin && _cutV0.z <= b.zMax &&
-            _cutV1.x >= b.xMin && _cutV1.x <= b.xMax && _cutV1.z >= b.zMin && _cutV1.z <= b.zMax &&
-            _cutV2.x >= b.xMin && _cutV2.x <= b.xMax && _cutV2.z >= b.zMin && _cutV2.z <= b.zMax
+            x0 >= b.xMin && x0 <= b.xMax && z0 >= b.zMin && z0 <= b.zMax &&
+            x1 >= b.xMin && x1 <= b.xMax && z1 >= b.zMin && z1 <= b.zMax &&
+            x2 >= b.xMin && x2 <= b.xMax && z2 >= b.zMin && z2 <= b.zMax
           ) {
             skip = true;
             break;
           }
         }
       } else {
-        const cx = (_cutV0.x + _cutV1.x + _cutV2.x) / 3;
-        const cz = (_cutV0.z + _cutV1.z + _cutV2.z) / 3;
-        if ((hasBoxes && pointInBoxes(cx, cz, boxes)) || (hasCircles && pointInCircles(cx, cz, circles, 1.0))) {
-          skip = true;
+        const cx = (x0 + x1 + x2) / 3;
+        const cz = (z0 + z1 + z2) / 3;
+        for (let k = 0; k < nBoxes; k++) {
+          const b = localBoxes[k];
+          if (cx >= b.xMin && cx <= b.xMax && cz >= b.zMin && cz <= b.zMax) {
+            skip = true;
+            break;
+          }
+        }
+        if (!skip) {
+          for (let k = 0; k < nCircles; k++) {
+            const c = localCircles[k];
+            const dx = cx - c.x;
+            const dz = cz - c.z;
+            if (dx * dx + dz * dz <= c.r * c.r) {
+              skip = true;
+              break;
+            }
+          }
         }
       }
 
       if (skip) {
         dropped++;
       } else {
-        kept.push(i0, i1, i2);
+        kept[keptLen++] = i0;
+        kept[keptLen++] = i1;
+        kept[keptLen++] = i2;
       }
     }
 
     if (dropped > 0) {
-      const arr = pos.count > 65535 ? new Uint32Array(kept) : new Uint16Array(kept);
-      geo.setIndex(new THREE.BufferAttribute(arr, 1));
+      const sliced = kept.slice(0, keptLen);
+      geo.setIndex(new THREE.BufferAttribute(sliced, 1));
       geo.computeBoundingBox();
       geo.computeBoundingSphere();
     }
@@ -905,7 +1118,7 @@
     let changed = false;
     for (let i = 0; i < pos.count; i++) {
       if (pos.getY(i) <= -0.25) {
-        pos.setY(i, -1.20);
+        pos.setY(i, -6.50);
         changed = true;
       }
     }
@@ -916,8 +1129,125 @@
     }
   }
 
-  function ingestGltfMeshes(gltfScene, entry, kind) {
-    const maxAniso = renderer.capabilities.getMaxAnisotropy ? Math.min(8, renderer.capabilities.getMaxAnisotropy()) : 4;
+  function splitLowriseMeshToSpatialChunks(obj, matNameUpper) {
+    const geo = obj && obj.geometry;
+    const pos = geo && geo.attributes && geo.attributes.position;
+    const idxAttr = geo && geo.index;
+    if (!geo || !pos || !idxAttr || pos.itemSize !== 3 || !(pos.array instanceof Float32Array)) return null;
+    const triCount = Math.floor(idxAttr.count / 3);
+    if (triCount <= 80000) return null;
+
+    if (!geo.boundingBox) geo.computeBoundingBox();
+    const bb = geo.boundingBox;
+    if (!bb) return null;
+    const bMinX = bb.min.x, bMaxX = bb.max.x;
+    const bMinZ = bb.min.z, bMaxZ = bb.max.z;
+    const spanX = bMaxX - bMinX;
+    const spanZ = bMaxZ - bMinZ;
+    if (spanX < 500 || spanZ < 500) return null;
+
+    const GRID = 4;
+    const NCELLS = GRID * GRID;
+    const pa = pos.array;
+    const idxArr = !idxAttr.isInterleavedBufferAttribute ? idxAttr.array : null;
+    const counts = new Int32Array(NCELLS);
+    const triCells = new Uint8Array(triCount);
+
+    for (let t = 0; t < triCount; t++) {
+      const b3 = t * 3;
+      const i0 = idxArr ? idxArr[b3] : idxAttr.getX(b3);
+      const i1 = idxArr ? idxArr[b3 + 1] : idxAttr.getX(b3 + 1);
+      const i2 = idxArr ? idxArr[b3 + 2] : idxAttr.getX(b3 + 2);
+      const cx = (pa[i0 * 3] + pa[i1 * 3] + pa[i2 * 3]) / 3;
+      const cz = (pa[i0 * 3 + 2] + pa[i1 * 3 + 2] + pa[i2 * 3 + 2]) / 3;
+      const gx = Math.max(0, Math.min(GRID - 1, Math.floor(((cx - bMinX) / spanX) * GRID)));
+      const gz = Math.max(0, Math.min(GRID - 1, Math.floor(((cz - bMinZ) / spanZ) * GRID)));
+      const c = gz * GRID + gx;
+      triCells[t] = c;
+      counts[c]++;
+    }
+
+    const useU32 = pos.count > 65535;
+    const cellIdx = new Array(NCELLS);
+    const cellCursor = new Int32Array(NCELLS);
+    const cMinX = new Float32Array(NCELLS).fill(Infinity);
+    const cMinY = new Float32Array(NCELLS).fill(Infinity);
+    const cMinZ = new Float32Array(NCELLS).fill(Infinity);
+    const cMaxX = new Float32Array(NCELLS).fill(-Infinity);
+    const cMaxY = new Float32Array(NCELLS).fill(-Infinity);
+    const cMaxZ = new Float32Array(NCELLS).fill(-Infinity);
+
+    for (let c = 0; c < NCELLS; c++) {
+      if (counts[c] > 0) {
+        cellIdx[c] = useU32 ? new Uint32Array(counts[c] * 3) : new Uint16Array(counts[c] * 3);
+      }
+    }
+
+    for (let t = 0; t < triCount; t++) {
+      const c = triCells[t];
+      const out = cellIdx[c];
+      const w = cellCursor[c];
+      const b3 = t * 3;
+      const i0 = idxArr ? idxArr[b3] : idxAttr.getX(b3);
+      const i1 = idxArr ? idxArr[b3 + 1] : idxAttr.getX(b3 + 1);
+      const i2 = idxArr ? idxArr[b3 + 2] : idxAttr.getX(b3 + 2);
+      out[w] = i0; out[w + 1] = i1; out[w + 2] = i2;
+      cellCursor[c] = w + 3;
+
+      const p0 = i0 * 3, p1 = i1 * 3, p2 = i2 * 3;
+      const x0 = pa[p0], y0 = pa[p0 + 1], z0 = pa[p0 + 2];
+      const x1 = pa[p1], y1 = pa[p1 + 1], z1 = pa[p1 + 2];
+      const x2 = pa[p2], y2 = pa[p2 + 1], z2 = pa[p2 + 2];
+      if (x0 < cMinX[c]) cMinX[c] = x0; if (x0 > cMaxX[c]) cMaxX[c] = x0;
+      if (y0 < cMinY[c]) cMinY[c] = y0; if (y0 > cMaxY[c]) cMaxY[c] = y0;
+      if (z0 < cMinZ[c]) cMinZ[c] = z0; if (z0 > cMaxZ[c]) cMaxZ[c] = z0;
+      if (x1 < cMinX[c]) cMinX[c] = x1; if (x1 > cMaxX[c]) cMaxX[c] = x1;
+      if (y1 < cMinY[c]) cMinY[c] = y1; if (y1 > cMaxY[c]) cMaxY[c] = y1;
+      if (z1 < cMinZ[c]) cMinZ[c] = z1; if (z1 > cMaxZ[c]) cMaxZ[c] = z1;
+      if (x2 < cMinX[c]) cMinX[c] = x2; if (x2 > cMaxX[c]) cMaxX[c] = x2;
+      if (y2 < cMinY[c]) cMinY[c] = y2; if (y2 > cMaxY[c]) cMaxY[c] = y2;
+      if (z2 < cMinZ[c]) cMinZ[c] = z2; if (z2 > cMaxZ[c]) cMaxZ[c] = z2;
+    }
+
+    const wPos = new THREE.Vector3();
+    const wQuat = new THREE.Quaternion();
+    const wScale = new THREE.Vector3();
+    obj.matrixWorld.decompose(wPos, wQuat, wScale);
+    const isParapet = (matNameUpper || '').includes('PARAPET');
+    const chunks = [];
+
+    for (let c = 0; c < NCELLS; c++) {
+      if (!cellIdx[c]) continue;
+      const cGeo = new THREE.BufferGeometry();
+      for (const k of Object.keys(geo.attributes)) {
+        cGeo.setAttribute(k, geo.attributes[k]);
+      }
+      cGeo.setIndex(new THREE.BufferAttribute(cellIdx[c], 1));
+      cGeo.boundingBox = new THREE.Box3(
+        new THREE.Vector3(cMinX[c], cMinY[c], cMinZ[c]),
+        new THREE.Vector3(cMaxX[c], cMaxY[c], cMaxZ[c])
+      );
+      cGeo.boundingSphere = new THREE.Sphere();
+      cGeo.boundingBox.getBoundingSphere(cGeo.boundingSphere);
+
+      const chunk = new THREE.Mesh(cGeo, obj.material);
+      chunk.name = `${obj.name || 'LOWRISE'}_C${c}`;
+      chunk.position.copy(wPos);
+      chunk.quaternion.copy(wQuat);
+      chunk.scale.copy(wScale);
+      chunk.castShadow = false;
+      chunk.receiveShadow = true;
+
+      const wCenter = cGeo.boundingSphere.center.clone().applyMatrix4(obj.matrixWorld);
+      chunks.push({ mesh: chunk, cx: wCenter.x, cz: wCenter.z, isParapet });
+    }
+    return chunks;
+  }
+
+  function ingestGltfMeshes(gltfScene, entry, kind, assetId) {
+    const maxAniso = renderer.capabilities.getMaxAnisotropy
+      ? Math.min(deviceProfile.isMobile ? 2 : 4, renderer.capabilities.getMaxAnisotropy())
+      : 2;
     const mode = kind === true ? 'landmark' : (kind === false ? 'tile' : (kind || 'tile'));
     const isLandmark = mode === 'landmark';
     const isMicroblock = mode === 'microblock';
@@ -934,12 +1264,13 @@
 
       if (isLandmark) {
         targetGroup = groups.landmarks;
-        obj.castShadow = true;
+        const isLmFlat = /TERRAIN|WATER|SEA|RIVER|ROAD|ASPHALT|PLAZA|PROMENADE|GROUND|GRASS|SAND|LAWN|SIDEWALK|MARKING/.test(nm);
+        obj.castShadow = !isLmFlat;
         obj.receiveShadow = true;
         mats.forEach(m => {
           if (!m) return;
           if (m.map) m.map.anisotropy = maxAniso;
-          registerMaterialFeatures(m, true);
+          registerMaterialFeatures(m, true, assetId, objName, false);
         });
       } else if (isMicroblock) {
         targetGroup = groups.microblocks;
@@ -950,7 +1281,7 @@
         } else if (!isMbWater) {
           cutoutMeshTriangles(obj, [], readyLandmarkCutouts, false);
         }
-        obj.castShadow = !isMbTerrain && !isMbWater;
+        obj.castShadow = !isMbTerrain && !isMbWater && /BLDG|TOWER|HIGHRISE|DOME|BRIDGE|ROOF|SHOPHOUSE|HOTEL|VILLA/.test(nm);
         obj.receiveShadow = true;
         mats.forEach(m => {
           if (!m) return;
@@ -961,7 +1292,7 @@
             m.polygonOffsetUnits = -1;
           } else if (isMbWater) {
             m.roughness = 0.14;
-            m.metalness = 0.15;
+            m.metalness = 0.18;
             m.polygonOffset = true;
             m.polygonOffsetFactor = -3;
             m.polygonOffsetUnits = -3;
@@ -971,18 +1302,20 @@
               m.depthWrite = true;
             }
           }
-          registerMaterialFeatures(m, false);
+          registerMaterialFeatures(m, false, assetId, objName, true);
         });
       } else {
         const layer = classifyMeshLayer(objName);
         targetGroup = groups[layer];
         const isHighrise = nm.includes('HIGHRISE');
+        const isLowrise = layer === 'buildings' && nm.includes('LOWRISE');
         if (layer === 'terrain') {
           depressSeaFloorVertices(obj);
         } else if (layer === 'buildings') {
           cutoutMeshTriangles(obj, readyMicroblockCutouts, readyLandmarkCutouts, false);
         } else if (layer === 'roads') {
           cutoutMeshTriangles(obj, readyMicroblockCutouts, [], false);
+          if (entry && entry.roadMeshes) entry.roadMeshes.push(obj);
         }
         obj.castShadow = isHighrise;
         obj.receiveShadow = true;
@@ -999,7 +1332,7 @@
             m.polygonOffsetUnits = -1;
           } else if (layer === 'water') {
             m.roughness = 0.14;
-            m.metalness = 0.15;
+            m.metalness = 0.18;
             m.polygonOffset = true;
             m.polygonOffsetFactor = -2;
             m.polygonOffsetUnits = -2;
@@ -1009,13 +1342,111 @@
               m.depthWrite = true;
             }
           }
-          registerMaterialFeatures(m, false);
+          registerMaterialFeatures(m, false, assetId, objName, false);
         });
+        if (isLowrise) {
+          const matNameUpper = mats.map(m => (m && m.name) ? m.name.toUpperCase() : '').join(' ');
+          const chunks = splitLowriseMeshToSpatialChunks(obj, matNameUpper);
+          if (chunks && chunks.length) {
+            for (let ci = 0; ci < chunks.length; ci++) {
+              const ch = chunks[ci];
+              targetGroup.add(ch.mesh);
+              freezeStaticObject(ch.mesh);
+              entry.meshes.push(ch.mesh);
+              if (entry.lowriseChunks) entry.lowriseChunks.push(ch);
+            }
+            continue;
+          }
+          if (entry && entry.lowriseChunks) {
+            entry.lowriseChunks.push({
+              mesh: obj,
+              cx: entry.tile ? entry.tile.center_x : 0,
+              cz: entry.tile ? entry.tile.center_z : 0,
+              isParapet: matNameUpper.includes('PARAPET'),
+            });
+          } else if (entry && entry.lowriseMeshes) {
+            entry.lowriseMeshes.push(obj);
+          }
+        }
       }
 
       targetGroup.attach(obj);
+      freezeStaticObject(obj);
       entry.meshes.push(obj);
     }
+  }
+
+  function enqueueCommit(job) {
+    pendingCommitQueue.push(job);
+    pendingCommitQueue.sort((a, b) => (a.priority - b.priority));
+  }
+
+  function drainCommitQueue(interactingNow) {
+    if (interactingNow || pendingCommitQueue.length === 0) return;
+    const maxCommits = 2;
+    const maxBudgetMs = 24.0;
+    const tStart = performance.now();
+    let committed = 0;
+
+    while (committed < maxCommits && pendingCommitQueue.length > 0) {
+      const job = pendingCommitQueue.shift();
+      if (!job) break;
+      if (job.kind === 'tile') {
+        const tile = job.tile;
+        if (!loadedTiles.has(tile.tile_id)) {
+          const entry = { tile, meshes: [], lowriseMeshes: [], lowriseChunks: [], roadMeshes: [], treeGroup: null, treeCount: 0 };
+          ingestGltfMeshes(job.gltf.scene, entry, 'tile', tile.tile_id);
+          loadedTiles.set(tile.tile_id, entry);
+          const extraUrls = Array.isArray(tile.extra_glb_urls)
+            ? tile.extra_glb_urls
+            : (tile.extra_glb_url ? [tile.extra_glb_url] : []);
+          loadExtraGlbs(extraUrls, entry);
+          loadTreesForTile(tile, entry);
+          updateTileDistanceLod(entry, orbitalHideLowrise);
+          updateMinimapHighlight();
+          updateStatsUI();
+          shadowDirty = true;
+        }
+      } else if (job.kind === 'extra') {
+        const entry = loadedTiles.get(job.tileId);
+        if (entry) {
+          ingestGltfMeshes(job.gltf.scene, entry, 'tile', job.tileId);
+          updateTileDistanceLod(entry, orbitalHideLowrise);
+          shadowDirty = true;
+        }
+      } else if (job.kind === 'landmark') {
+        const lm = job.item;
+        if (!loadedLandmarks.has(lm.id)) {
+          job.gltf.scene.position.set(lm.x, lm.ground_y || 0, lm.z);
+          const entry = { x: lm.x, z: lm.z, meshes: [] };
+          ingestGltfMeshes(job.gltf.scene, entry, 'landmark', lm.id);
+          if (lm.foundation_skirt_m > 0) {
+            attachFoundationSkirt(entry.meshes, lm.foundation_skirt_m, lm.id);
+          }
+          const maxLmDist = Math.max(1800, Math.min(34000, camState.dist * 1.45 * getLodBias()));
+          updateHeroVisibilityLod(entry, maxLmDist);
+          loadedLandmarks.set(lm.id, entry);
+          updateStatsUI();
+          shadowDirty = true;
+        }
+      } else if (job.kind === 'microblock') {
+        const mb = job.item;
+        if (!loadedMicroblocks.has(mb.block_id)) {
+          const entry = { x: mb.center_x, z: mb.center_z, meshes: [] };
+          ingestGltfMeshes(job.gltf.scene, entry, 'microblock', mb.block_id);
+          const maxMbDist = Math.max(1150, Math.min(14000, camState.dist * 0.90 * getLodBias()));
+          updateHeroVisibilityLod(entry, maxMbDist);
+          loadedMicroblocks.set(mb.block_id, entry);
+          updateStatsUI();
+          shadowDirty = true;
+        }
+      }
+      committed++;
+      if (performance.now() - tStart >= maxBudgetMs) break;
+    }
+
+    pumpTileQueue();
+    pumpHeroAssetQueue();
   }
 
   function loadExtraGlbs(urls, entry) {
@@ -1023,39 +1454,35 @@
     urls.forEach(url => {
       gltfLoader.load(url, gltf => {
         if (!loadedTiles.has(entry.tile.tile_id)) return;
-        ingestGltfMeshes(gltf.scene, entry, 'tile');
-        shadowDirty = true;
+        enqueueCommit({ kind: 'extra', priority: 3, tileId: entry.tile.tile_id, gltf });
       });
     });
   }
 
+  function countPendingByKinds(kindsSet) {
+    let c = 0;
+    for (let i = 0; i < pendingCommitQueue.length; i++) {
+      if (kindsSet.has(pendingCommitQueue[i].kind)) c++;
+    }
+    return c;
+  }
+
   function pumpTileQueue() {
     const maxConc = deviceProfile.isMobile ? 2 : 3;
-    while (activeLoads < maxConc && tileQueue.length > 0) {
+    const tileKinds = new Set(['tile']);
+    while (activeLoads < maxConc && tileQueue.length > 0 && countPendingByKinds(tileKinds) < 4) {
       const tile = tileQueue.shift();
       if (!tile || loadedTiles.has(tile.tile_id)) continue;
       activeLoads++;
       gltfLoader.load(
         tile.glb_url,
         gltf => {
-          try {
-            if (loadedTiles.has(tile.tile_id)) return;
-            const entry = { tile, meshes: [], treeGroup: null, treeCount: 0 };
-            ingestGltfMeshes(gltf.scene, entry, 'tile');
-            loadedTiles.set(tile.tile_id, entry);
-            const extraUrls = Array.isArray(tile.extra_glb_urls)
-              ? tile.extra_glb_urls
-              : (tile.extra_glb_url ? [tile.extra_glb_url] : []);
-            loadExtraGlbs(extraUrls, entry);
-            loadTreesForTile(tile, entry);
-            updateMinimapHighlight();
-            updateStatsUI();
-            shadowDirty = true;
-          } finally {
-            activeLoads = Math.max(0, activeLoads - 1);
-            queuedIds.delete(tile.tile_id);
-            pumpTileQueue();
+          activeLoads = Math.max(0, activeLoads - 1);
+          queuedIds.delete(tile.tile_id);
+          if (!loadedTiles.has(tile.tile_id)) {
+            enqueueCommit({ kind: 'tile', priority: 0, tile, gltf });
           }
+          pumpTileQueue();
         },
         undefined,
         () => {
@@ -1092,21 +1519,25 @@
     const seaGeo = new THREE.PlaneGeometry(60000, 40000, 60, 40);
     seaGeo.rotateX(-Math.PI / 2);
     seaMaterial = new THREE.MeshStandardMaterial({
-      color: isNight ? 0x092438 : isGolden ? 0x1d526b : 0x155d7d,
-      roughness: 0.16,
-      metalness: 0.14,
+      color: isNight ? 0x071a2e : isGolden ? 0x1d506b : 0x0f6385,
+      roughness: 0.14,
+      metalness: 0.22,
       transparent: false,
       depthWrite: true,
       polygonOffset: true,
       polygonOffsetFactor: -2,
       polygonOffsetUnits: -2,
     });
+    if (pbrStudio) {
+      pbrStudio.enhanceWaterMaterial(seaMaterial, true);
+    }
     const seaMesh = new THREE.Mesh(seaGeo, seaMaterial);
     seaMesh.name = '04_Water_Sea_DaNang';
     seaMesh.position.set(-5000, 0.08, 5000);
-    seaMesh.receiveShadow = true;
+    seaMesh.receiveShadow = false;
     seaMesh.castShadow = false;
     groups.water.add(seaMesh);
+    freezeStaticObject(seaMesh);
   }
 
   const landmarkSkirtMat = new THREE.MeshStandardMaterial({
@@ -1134,12 +1565,14 @@
     skirt.castShadow = true;
     skirt.receiveShadow = true;
     groups.landmarks.add(skirt);
+    freezeStaticObject(skirt);
     meshes.push(skirt);
   }
 
   function pumpHeroAssetQueue() {
     const maxConc = deviceProfile.isMobile ? 2 : 3;
-    while (activeHeroLoads < maxConc && heroAssetQueue.length > 0) {
+    const heroKinds = new Set(['landmark', 'microblock']);
+    while (activeHeroLoads < maxConc && heroAssetQueue.length > 0 && countPendingByKinds(heroKinds) < 4) {
       const job = heroAssetQueue.shift();
       if (!job) continue;
       if (job.kind === 'landmark' && loadedLandmarks.has(job.item.id)) continue;
@@ -1148,30 +1581,14 @@
       gltfLoader.load(
         job.url,
         gltf => {
-          try {
-            if (job.kind === 'landmark') {
-              if (!loadedLandmarks.has(job.item.id)) {
-                gltf.scene.position.set(job.item.x, job.item.ground_y || 0, job.item.z);
-                const entry = { meshes: [] };
-                ingestGltfMeshes(gltf.scene, entry, 'landmark');
-                if (job.item.foundation_skirt_m > 0) {
-                  attachFoundationSkirt(entry.meshes, job.item.foundation_skirt_m, job.item.id);
-                }
-                loadedLandmarks.set(job.item.id, entry);
-              }
-            } else {
-              if (!loadedMicroblocks.has(job.item.block_id)) {
-                const entry = { meshes: [] };
-                ingestGltfMeshes(gltf.scene, entry, 'microblock');
-                loadedMicroblocks.set(job.item.block_id, entry);
-              }
-            }
-            updateStatsUI();
-            shadowDirty = true;
-          } finally {
-            activeHeroLoads = Math.max(0, activeHeroLoads - 1);
-            pumpHeroAssetQueue();
-          }
+          activeHeroLoads = Math.max(0, activeHeroLoads - 1);
+          enqueueCommit({
+            kind: job.kind,
+            priority: job.kind === 'landmark' ? 1 : 2,
+            item: job.item,
+            gltf,
+          });
+          pumpHeroAssetQueue();
         },
         undefined,
         () => {
@@ -1190,17 +1607,17 @@
       if ((lm.status === 'ready' || lm.glb_ready) && !loadedLandmarks.has(lm.id)) {
         const url = lm.glb_url || `./assets/${lm.glb_rel}`;
         const d = Math.hypot(lm.x - camState.target.x, lm.z - camState.target.z);
-        jobs.push({ kind: 'landmark', item: lm, url, rank: 0, dist: d });
+        jobs.push({ kind: 'landmark', item: lm, url, score: d - 1500, dist: d });
       }
     });
     (worldData.microblocks || []).forEach(mb => {
       if ((mb.status === 'ready' || mb.glb_ready) && !loadedMicroblocks.has(mb.block_id)) {
         const url = mb.glb_url || `./assets/microblocks/${mb.block_id}.glb`;
         const d = Math.hypot(mb.center_x - camState.target.x, mb.center_z - camState.target.z);
-        jobs.push({ kind: 'microblock', item: mb, url, rank: 1, dist: d });
+        jobs.push({ kind: 'microblock', item: mb, url, score: d, dist: d });
       }
     });
-    jobs.sort((a, b) => (a.rank - b.rank) || (a.dist - b.dist));
+    jobs.sort((a, b) => (a.score - b.score) || (a.dist - b.dist));
     jobs.forEach(j => heroAssetQueue.push(j));
     pumpHeroAssetQueue();
   }
@@ -1256,7 +1673,9 @@
         new THREE.Vector3(b.x_min, 5, b.z_min),
       ];
       const geo = new THREE.BufferGeometry().setFromPoints(pts);
-      groups.grid.add(new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45 })));
+      const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45 }));
+      groups.grid.add(line);
+      freezeStaticObject(line);
     });
   }
 
@@ -1278,17 +1697,27 @@
         el,
         pos: new THREE.Vector3(lm.x, (lm.ground_y || 0) + (lm.height_m || 25) + 18, lm.z),
         priority: lm.priority || 2,
+        _vis: null,
+        _sx: -9999,
+        _sy: -9999,
       });
     });
   }
 
   const _projV = new THREE.Vector3();
+  let lastOverlayVisible = null;
   function updateLandmarkLabels() {
     if (!layerVisible.labels || !labelEntries.length) {
-      if (labelsOverlay) labelsOverlay.style.display = 'none';
+      if (labelsOverlay && lastOverlayVisible !== false) {
+        labelsOverlay.style.display = 'none';
+        lastOverlayVisible = false;
+      }
       return;
     }
-    if (labelsOverlay) labelsOverlay.style.display = 'block';
+    if (labelsOverlay && lastOverlayVisible !== true) {
+      labelsOverlay.style.display = 'block';
+      lastOverlayVisible = true;
+    }
     const w = window.innerWidth;
     const h = window.innerHeight;
     const placed = [];
@@ -1301,24 +1730,37 @@
     for (const row of items) {
       const { it, ndcX, ndcY, ndcZ } = row;
       if (ndcZ < -1 || ndcZ > 1 || Math.abs(ndcX) > 0.92 || ndcY < -0.82 || ndcY > 0.78) {
-        it.el.style.opacity = '0';
-        it.el.style.visibility = 'hidden';
+        if (it._vis !== false) {
+          it.el.style.opacity = '0';
+          it.el.style.visibility = 'hidden';
+          it._vis = false;
+        }
         continue;
       }
-      const sx = (ndcX * 0.5 + 0.5) * w;
-      const sy = (-ndcY * 0.5 + 0.5) * h;
+      const sx = Math.round((ndcX * 0.5 + 0.5) * w);
+      const sy = Math.round((-ndcY * 0.5 + 0.5) * h);
       let overlap = false;
       for (const p of placed) {
         if (Math.abs(sx - p.x) < 135 && Math.abs(sy - p.y) < 28) { overlap = true; break; }
       }
       if (overlap) {
-        it.el.style.opacity = '0';
-        it.el.style.visibility = 'hidden';
+        if (it._vis !== false) {
+          it.el.style.opacity = '0';
+          it.el.style.visibility = 'hidden';
+          it._vis = false;
+        }
       } else {
         placed.push({ x: sx, y: sy });
-        it.el.style.visibility = 'visible';
-        it.el.style.opacity = '1';
-        it.el.style.transform = `translate3d(${Math.round(sx)}px, ${Math.round(sy)}px, 0) translate(-50%, -100%)`;
+        if (it._vis !== true) {
+          it.el.style.visibility = 'visible';
+          it.el.style.opacity = '1';
+          it._vis = true;
+        }
+        if (Math.abs(sx - it._sx) >= 1 || Math.abs(sy - it._sy) >= 1) {
+          it._sx = sx;
+          it._sy = sy;
+          it.el.style.transform = `translate3d(${sx}px, ${sy}px, 0) translate(-50%, -100%)`;
+        }
       }
     }
   }
@@ -1510,6 +1952,7 @@
     const nightSlider = document.getElementById('night-slider');
     const nightVal = document.getElementById('night-val');
 
+    let applyMoodRef = null;
     function applyMood(mins, fog, night) {
       currentMinutes = mins;
       currentFogPct = fog;
@@ -1522,6 +1965,8 @@
       if (nightVal) nightVal.textContent = `${night}%`;
       updateAtmosphere();
     }
+    applyMoodRef = applyMood;
+    window.__DANANG_APPLY_MOOD__ = applyMoodRef;
 
     document.querySelectorAll('.dock-mood-btn, .preset-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -1540,7 +1985,19 @@
         const k = cb.dataset.layer;
         layerVisible[k] = cb.checked;
         if (groups[k]) groups[k].visible = cb.checked;
+        if (k === 'trees' || k === 'buildings') updateDistanceLods(true);
       });
+    });
+
+    const tierSelect = document.getElementById('quality-tier-select');
+    tierSelect?.addEventListener('change', () => {
+      qualityState.tier = tierSelect.value || 'auto';
+      setRendererDprIfNeeded(getTargetBaseDpr(), true);
+    });
+    const adaptiveToggle = document.getElementById('toggle-adaptive-dpr');
+    adaptiveToggle?.addEventListener('change', () => {
+      qualityState.adaptiveDpr = Boolean(adaptiveToggle.checked);
+      setRendererDprIfNeeded(getTargetBaseDpr(), true);
     });
 
     const perfBtn = document.getElementById('perf-pill-btn');
@@ -1551,6 +2008,7 @@
         document.querySelectorAll('.q-opt').forEach(o => o.classList.remove('active'));
         opt.classList.add('active');
         qualityState.tier = opt.dataset.tier;
+        if (tierSelect) tierSelect.value = qualityState.tier;
         if (qualityPillLabel) qualityPillLabel.textContent = opt.querySelector('strong')?.textContent || qualityState.tier;
         setRendererDprIfNeeded(getTargetBaseDpr(), true);
         if (perfPop) perfPop.hidden = true;
@@ -1566,10 +2024,12 @@
   let fpsLastCheck = performance.now();
   let lastStreamCheck = 0;
   let lastCoordsText = '';
+  let renderPaused = false;
 
   function animate(now) {
     requestAnimationFrame(animate);
-    const dt = Math.min(0.08, (now - lastFrameAt) / 1000);
+    if (renderPaused) { lastFrameAt = now; return; }
+    const dt = Math.min(0.12, (now - lastFrameAt) / 1000);
     lastFrameAt = now;
 
     // Fly animation
@@ -1588,7 +2048,11 @@
       camState.yaw = a.startYaw + (a.endYaw - a.startYaw) * ease;
       camState.goalYaw = camState.yaw;
       isMoving = true;
-      if (u >= 1) camState.flyAnim = null;
+      if (u >= 1) {
+        camState.flyAnim = null;
+        shadowDirty = true;
+        updateDistanceLods(true);
+      }
     } else {
       // WASD movement
       const speed = Math.max(20, camState.dist * 0.65) * dt;
@@ -1612,17 +2076,40 @@
       }
     }
 
-    const interactingNow = isPointerDragging || (now - lastInputAt < 220);
+    const interactingNow = isPointerDragging || activePointers.size >= 2 || (now - lastInputAt < INTERACT_RESTORE_MS);
+    const wasInteracting = qualityState.isInteracting;
+    qualityState.isInteracting = interactingNow;
     const baseDpr = getTargetBaseDpr();
-    setRendererDprIfNeeded(interactingNow ? getInteractiveDpr(baseDpr) : baseDpr, false);
 
+    if (interactingNow !== wasInteracting) {
+      document.body.classList.toggle('is-interacting', interactingNow);
+      if (wasInteracting && !interactingNow) {
+        shadowDirty = true;
+        forceShadowNextIdle = true;
+      }
+      setRendererDprIfNeeded(interactingNow ? getInteractiveDpr(baseDpr) : baseDpr, true);
+      updateDistanceLods(true);
+    } else {
+      setRendererDprIfNeeded(interactingNow ? getInteractiveDpr(baseDpr) : baseDpr, false);
+    }
+
+    drainCommitQueue(interactingNow);
+    framesSinceShadowUpdate++;
     applyCameraTransform(isMoving);
+    if (interactingNow || Boolean(camState.flyAnim)) {
+      renderer.shadowMap.needsUpdate = false;
+    }
+    if (pbrStudio && !interactingNow) {
+      pbrStudio.tick(dt);
+    }
     updateLandmarkLabels();
     renderer.render(scene, camera);
 
     if (now - lastStreamCheck > 420) {
       lastStreamCheck = now;
       scheduleTileStreaming();
+      pumpHeroAssetQueue();
+      updateDistanceLods(false);
       const ll = worldToLatLon(camState.target.x, camState.target.z);
       const kmStr = camState.dist >= 1000 ? `${(camState.dist / 1000).toFixed(1)} km` : `${Math.round(camState.dist)} m`;
       const txt = `${ll.lat.toFixed(3)}°N, ${ll.lon.toFixed(3)}°E · ${kmStr}`;
@@ -1654,6 +2141,61 @@
     renderer.setSize(window.innerWidth, window.innerHeight);
     setRendererDprIfNeeded(getTargetBaseDpr(), true);
   });
+
+  window.__DANANG_VIEWER_DEBUG__ = {
+    getMetrics: () => ({
+      drawCalls: renderer.info.render.calls,
+      triangles: renderer.info.render.triangles,
+      dpr: qualityState.appliedDpr,
+      isInteracting: qualityState.isInteracting,
+      isFlying: Boolean(camState.flyAnim),
+      shadowNeedsUpdate: renderer.shadowMap.needsUpdate,
+      loadedTiles: loadedTiles.size,
+      loadedLandmarks: loadedLandmarks.size,
+      loadedMicroblocks: loadedMicroblocks.size,
+      pendingCommits: pendingCommitQueue.length,
+      frozenMeshCount,
+      totalStaticMeshCount,
+      fogNear: scene.fog ? scene.fog.near : null,
+      fogFar: scene.fog ? scene.fog.far : null,
+      hasEnvMap: Boolean(scene.environment || (pbrStudio && pbrStudio.hasEnvMap())),
+      reflectiveMaterialCount: pbrStudio ? pbrStudio.getReflectiveCount() : 0,
+      exposure: renderer.toneMappingExposure,
+      orbitalHideLowrise,
+      isSoftwareGpu: deviceProfile.isSoftwareGpu,
+      gpuRenderer: deviceProfile.gpuRenderer,
+    }),
+    flyToPreset,
+    snapPreset: (presetId) => {
+      if (!worldData || !worldData.camera_presets) return;
+      const p = worldData.camera_presets.find(x => x.id === presetId) || worldData.camera_presets[0];
+      if (!p) return;
+      camState.flyAnim = null;
+      camState.target.set(p.x, p.y, p.z);
+      camState.goalTarget.set(p.x, p.y, p.z);
+      camState.dist = camState.goalDist = p.dist;
+      camState.pitch = camState.goalPitch = p.pitch;
+      camState.yaw = camState.goalYaw = p.yaw;
+      shadowDirty = true;
+      forceShadowNextIdle = true;
+      updateDistanceLods(true);
+      applyCameraTransform(false);
+    },
+    setMood: (mins, fog, night) => {
+      if (typeof window.__DANANG_APPLY_MOOD__ === 'function') {
+        window.__DANANG_APPLY_MOOD__(mins, fog, night);
+      }
+    },
+    setPaused: (flag) => { renderPaused = Boolean(flag); },
+    captureJpeg: () => {
+      qualityState.isInteracting = false;
+      camState.flyAnim = null;
+      updateDistanceLods(true);
+      applyCameraTransform(false);
+      renderer.render(scene, camera);
+      return renderer.domElement.toDataURL('image/jpeg', 0.92);
+    },
+  };
 
   // Khởi chạy
   bindUI();
