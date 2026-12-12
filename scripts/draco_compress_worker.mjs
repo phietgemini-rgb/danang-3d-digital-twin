@@ -17,9 +17,15 @@ import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const TOOLS_NM = process.env.HCMC_TOOLS_NODE_MODULES || 'D:/MAA/HCMC_3D_DIGITAL_TWIN/tools_env/node_modules';
-const draco3d = require(path.join(TOOLS_NM, 'draco3dgltf'));
-const sharp = require(path.join(TOOLS_NM, 'sharp'));
+const candidateToolDirs = [
+  process.env.DANANG_TOOLS_NODE_MODULES,
+  process.env.HCMC_TOOLS_NODE_MODULES,
+  '/home/antigravity/.danang_tools/node_modules',
+  'D:/MAA/HCMC_3D_DIGITAL_TWIN/tools_env/node_modules',
+].filter(Boolean);
+const TOOLS_NM = candidateToolDirs.find((d) => fs.existsSync(path.join(d, 'draco3dgltf'))) || '';
+const draco3d = TOOLS_NM ? require(path.join(TOOLS_NM, 'draco3dgltf')) : require('draco3dgltf');
+const sharp = TOOLS_NM ? require(path.join(TOOLS_NM, 'sharp')) : require('sharp');
 
 function pad4Buffer(buf, padByte = 0x20) {
   const rem = buf.length % 4;
@@ -307,9 +313,15 @@ function encodePrimitiveDraco(encoderModule, gltf, bin, pr, defaultPosBits = 17)
   };
 }
 
+function getRoleMaxDim(kind, roleSet) {
+  const isBase = roleSet.has('baseColor');
+  if (kind === 'landmark') return isBase ? 512 : 256;
+  if (kind === 'microblock') return isBase ? 256 : 128;
+  return 1024;
+}
+
 async function processOneFile(encoderModule, job) {
   const { filePath, kind } = job;
-  const maxDim = kind === 'landmark' ? 2048 : 1024;
   const defaultPosBits = kind === 'tile' ? 18 : kind === 'microblock' ? 17 : kind === 'traffic' ? 16 : 15;
 
   const { gltf, bin, origSize } = parseGlb(filePath);
@@ -419,6 +431,18 @@ async function processOneFile(encoderModule, job) {
     oldToNewBv.set(oldIdx, newIdx);
   }
 
+  // Remap already-Draco primitive bufferViews
+  const remappedDracoExts = new Set();
+  for (const m of meshes) {
+    for (const pr of m.primitives || []) {
+      const ext = pr.extensions && pr.extensions.KHR_draco_mesh_compression;
+      if (ext && !remappedDracoExts.has(ext) && ext.bufferView !== undefined && oldToNewBv.has(ext.bufferView)) {
+        remappedDracoExts.add(ext);
+        ext.bufferView = oldToNewBv.get(ext.bufferView);
+      }
+    }
+  }
+
   // Remap accessors that are still raw vs Draco-compressed
   const dracoAccessorReset = new Set();
   for (const m of meshes) {
@@ -485,19 +509,30 @@ async function processOneFile(encoderModule, job) {
 
   // 2) Optimize & Deduplicate Images
   const imgHashToBv = new Map();
+  const bvMimeToNewImgIdx = new Map();
+  const newImages = [];
+  const oldImgToNewIdx = new Map();
   let origImgBytes = 0;
   let newImgBytes = 0;
   for (let i = 0; i < (gltf.images || []).length; i++) {
     const im = gltf.images[i];
-    if (im.bufferView === undefined) continue;
+    if (im.bufferView === undefined) {
+      oldImgToNewIdx.set(i, newImages.length);
+      newImages.push(im);
+      continue;
+    }
     const ob = oldBvs[im.bufferView];
-    if (!ob) continue;
+    if (!ob) {
+      oldImgToNewIdx.set(i, newImages.length);
+      newImages.push(im);
+      continue;
+    }
     const start = ob.byteOffset || 0;
     const origBuf = Buffer.from(bin.subarray(start, start + ob.byteLength));
     origImgBytes += origBuf.length;
 
     const roleSet = imageRoles.get(i) || new Set();
-    const opt = await optimizeImage(origBuf, im.mimeType, roleSet, maxDim);
+    const opt = await optimizeImage(origBuf, im.mimeType, roleSet, getRoleMaxDim(kind, roleSet));
     const hash = crypto.createHash('sha256').update(opt.buf).digest('hex');
 
     let newBvIdx = imgHashToBv.get(hash);
@@ -506,8 +541,22 @@ async function processOneFile(encoderModule, job) {
       imgHashToBv.set(hash, newBvIdx);
       newImgBytes += opt.buf.length;
     }
-    im.bufferView = newBvIdx;
-    im.mimeType = opt.mimeType;
+    const imgKey = `${newBvIdx}:${opt.mimeType}`;
+    let newImgIdx = bvMimeToNewImgIdx.get(imgKey);
+    if (newImgIdx === undefined) {
+      newImgIdx = newImages.length;
+      bvMimeToNewImgIdx.set(imgKey, newImgIdx);
+      newImages.push({ ...im, bufferView: newBvIdx, mimeType: opt.mimeType });
+    }
+    oldImgToNewIdx.set(i, newImgIdx);
+  }
+  if (gltf.images) {
+    gltf.images = newImages;
+  }
+  for (const t of gltf.textures || []) {
+    if (t.source !== undefined && oldImgToNewIdx.has(t.source)) {
+      t.source = oldImgToNewIdx.get(t.source);
+    }
   }
 
   gltf.bufferViews = newBufferViews;

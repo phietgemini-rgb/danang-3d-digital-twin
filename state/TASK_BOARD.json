@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0.0",
   "project_name": "DANANG_3D_DIGITAL_TWIN",
-  "updated_at_utc": "2026-12-10T08:21:25.347121+00:00",
+  "updated_at_utc": "2026-12-12T16:56:55.968348+00:00",
   "total_tasks": 70,
   "tasks": [
     {
@@ -31,7 +31,7 @@
       "brief": "Tìm kiếm Web/tài liệu thực tế để tổng hợp thông số 1:1 (kích thước mét, số tầng/nhịp, vật liệu, phối màu, đèn đêm, ảnh tham khảo) cho cau_rong, cau_tran_thi_ly, cau_song_han, cau_thuan_phuoc và ghi thành file JSON chuẩn trong 01_DATA_REFS/research_1to1.",
       "approved_stop": false,
       "orchestrator_note": "",
-      "version": 1
+      "version": 9
     },
     {
       "task_id": "DATA_02_BANA_SONTRA_HAIVAN",
@@ -60,7 +60,7 @@
       "brief": "Tìm kiếm Web/tài liệu thực tế để tổng hợp thông số 1:1 (kích thước mét, số tầng/nhịp, vật liệu, phối màu, đèn đêm, ảnh tham khảo) cho cau_vang_bana, lang_phap_bana, chua_linh_ung_son_tra, hai_van_quan và ghi thành file JSON chuẩn trong 01_DATA_REFS/research_1to1.",
       "approved_stop": false,
       "orchestrator_note": "",
-      "version": 1
+      "version": 8
     },
     {
       "task_id": "DATA_03_CBD_TOWERS_COAST",
@@ -89,7 +89,7 @@
       "brief": "Tìm kiếm Web/tài liệu thực tế để tổng hợp thông số 1:1 (kích thước mét, số tầng/nhịp, vật liệu, phối màu, đèn đêm, ảnh tham khảo) cho trung_tam_hanh_chinh_danang, wyndham_soleil_my_khe, novotel_han_river, sun_wheel_asia_park và ghi thành file JSON chuẩn trong 01_DATA_REFS/research_1to1.",
       "approved_stop": false,
       "orchestrator_note": "",
-      "version": 1
+      "version": 9
     },
     {
       "task_id": "DATA_04_HERITAGE_AVIATION_PORT",
@@ -118,7 +118,7 @@
       "brief": "Tìm kiếm Web/tài liệu thực tế để tổng hợp thông số 1:1 (kích thước mét, số tầng/nhịp, vật liệu, phối màu, đèn đêm, ảnh tham khảo) cho ngu_hanh_son_thuy_son, san_bay_quoc_te_danang, bao_tang_cham_nha_tho_con_ga, cang_tien_sa_hai_dang_son_tra và ghi thành file JSON chuẩn trong 01_DATA_REFS/research_1to1.",
       "approved_stop": false,
       "orchestrator_note": "",
-      "version": 1
+      "version": 9
     },
     {
       "task_id": "HERO_1TO1_CAU_RONG",
@@ -627,7 +627,7 @@
       "brief": "Đọc dữ liệu GIS ô cha T_E01_N00 và ảnh vệ tinh thực địa để nâng cấp tiểu khu 1×1km Trục Bạch Đằng – Trần Phú – Cầu Rồng (Hải Châu) (Cốt lõi phố trung tâm bờ Tây Sông Hàn, Chợ Hàn, Bảo tàng Chăm, đầu Cầu Rồng.) lên chi tiết nhà phố/công trình/cảnh quan 1:1 khớp biên địa hình.",
       "approved_stop": false,
       "orchestrator_note": "",
-      "version": 1
+      "version": 8
     },
     {
       "task_id": "MICRO_1TO1_MB_DN_HAI_CHAU_CBD",
@@ -656,7 +656,7 @@
       "brief": "Đọc dữ liệu GIS ô cha T_E01_N00 và ảnh vệ tinh thực địa để nâng cấp tiểu khu 1×1km Cụm TTHC Trái Bắp – Novotel – Đầu Cầu Sông Hàn (Quần thể công trình cao tầng, trụ sở UBND và quảng trường bờ Tây sông Hàn.) lên chi tiết nhà phố/công trình/cảnh quan 1:1 khớp biên địa hình.",
       "approved_stop": false,
       "orchestrator_note": "",
-      "version": 1
+      "version": 8
     },
     {
       "task_id": "MICRO_1TO1_MB_DN_MY_KHE",
@@ -685,7 +685,7 @@
       "brief": "Đọc dữ liệu GIS ô cha T_E01_N00 và ảnh vệ tinh thực địa để nâng cấp tiểu khu 1×1km Bờ biển Mỹ Khê – Phạm Văn Đồng – Võ Nguyên Giáp (Mặt tiền khách sạn biển, quảng trường Công viên Biển Đông, dải cát trắng Mỹ Khê.) lên chi tiết nhà phố/công trình/cảnh quan 1:1 khớp biên địa hình.",
       "approved_stop": false,
       "orchestrator_note": "",
-      "version": 1
+      "version": 8
     },
     {
       "task_id": "MICRO_1TO1_MB_DN_SON_TRA_CHUA",
@@ -714,7 +714,7 @@
       "brief": "Đọc dữ liệu GIS ô cha T_E01_N00 và ảnh vệ tinh thực địa để nâng cấp tiểu khu 1×1km Bán đảo Sơn Trà – Bãi Bụt – Chùa Linh Ứng (Sườn núi ven biển Sơn Trà, cung đường Hoàng Sa uốn lượn và quần thể Chùa Linh Ứng.) lên chi tiết nhà phố/công trình/cảnh quan 1:1 khớp biên địa hình.",
       "approved_stop": false,
       "orchestrator_note": "",
-      "version": 1
+      "version": 8
     },
     {
       "task_id": "MICRO_1TO1_MB_DN_BANA_PEAK",
@@ -743,7 +743,7 @@
       "brief": "Đọc dữ liệu GIS ô cha T_W02_S01 và ảnh vệ tinh thực địa để nâng cấp tiểu khu 1×1km Đỉnh Bà Nà – Làng Pháp – Cầu Vàng (1.400+ m) (Tuyến cáp treo lên đỉnh Núi Chúa, cụm Làng Pháp, hầm rượu Debay và Vườn Thiên Thai.) lên chi tiết nhà phố/công trình/cảnh quan 1:1 khớp biên địa hình.",
       "approved_stop": false,
       "orchestrator_note": "",
-      "version": 1
+      "version": 8
     },
     {
       "task_id": "MICRO_1TO1_MB_DN_HAI_VAN_PASS",
@@ -772,7 +772,7 @@
       "brief": "Đọc dữ liệu GIS ô cha T_E00_N01 và ảnh vệ tinh thực địa để nâng cấp tiểu khu 1×1km Đỉnh Đèo Hải Vân – Hải Vân Quan & Cầu Vòm Đồn Cả (Cung đèo khúc khuỷu Bắc-Nam, cửa ải Hải Vân Quan và tuyến đường sắt xuyên đèo.) lên chi tiết nhà phố/công trình/cảnh quan 1:1 khớp biên địa hình.",
       "approved_stop": false,
       "orchestrator_note": "",
-      "version": 1
+      "version": 8
     },
     {
       "task_id": "MICRO_1TO1_MB_DN_NGU_HANH_SON",
@@ -801,7 +801,7 @@
       "brief": "Đọc dữ liệu GIS ô cha T_E01_S01 và ảnh vệ tinh thực địa để nâng cấp tiểu khu 1×1km Quần thể Ngũ Hành Sơn – Làng Đá Non Nước (Cụm núi đá cẩm thạch Thủy Sơn, Mộc Sơn, Hỏa Sơn, chùa chiền và phố đá mỹ nghệ.) lên chi tiết nhà phố/công trình/cảnh quan 1:1 khớp biên địa hình.",
       "approved_stop": false,
       "orchestrator_note": "",
-      "version": 1
+      "version": 8
     },
     {
       "task_id": "MICRO_1TO1_MB_DN_NGUYEN_TAT_THANH",
@@ -830,7 +830,7 @@
       "brief": "Đọc dữ liệu GIS ô cha T_E01_N00 và ảnh vệ tinh thực địa để nâng cấp tiểu khu 1×1km Vịnh Đà Nẵng – Trục Nguyễn Tất Thành – Cầu Thuận Phước (Khu đô thị vịnh biển Xuân Hà – Thuận Phước và cửa sông Hàn ra vịnh.) lên chi tiết nhà phố/công trình/cảnh quan 1:1 khớp biên địa hình.",
       "approved_stop": false,
       "orchestrator_note": "",
-      "version": 1
+      "version": 8
     },
     {
       "task_id": "DATA_05_SONTRA_RESORTS_BEACHES",
@@ -886,7 +886,7 @@
       "brief": "Thu thập thông số kiến trúc/hạ tầng thực tế 1:1 (chiều dài cầu, chiều rộng hào Thành Điện Hải, cầu cảng Liên Chiểu, mặt bằng SVĐ Hòa Xuân).",
       "approved_stop": false,
       "orchestrator_note": "",
-      "version": 1
+      "version": 8
     },
     {
       "task_id": "HERO_1TO1_CAU_NGUYEN_VAN_TROI",
@@ -1095,7 +1095,7 @@
       "brief": "Nâng cấp tiểu khu 1×1km Bờ Đông Sông Hàn – Trần Hưng Đạo – Cầu Tình Yêu (Tuyến đi bộ bờ Đông sông Hàn, Cầu Tình Yêu, tượng Cá Chép Hóa Rồng và dãy khách sạn mặt sông.) lên chi tiết 1:1 khớp biên địa hình T_E01_N00.",
       "approved_stop": false,
       "orchestrator_note": "",
-      "version": 1
+      "version": 8
     },
     {
       "task_id": "MICRO_1TO1_MB_DN_NON_NUOC_RESORT",
@@ -1124,7 +1124,7 @@
       "brief": "Nâng cấp tiểu khu 1×1km Dải Resort Biển Trường Sa – Bãi Tắm Non Nước (Chuỗi khu nghỉ dưỡng 5 sao ven biển Non Nước, biệt thự mái ngói hướng biển và hàng dừa.) lên chi tiết 1:1 khớp biên địa hình T_E01_S01.",
       "approved_stop": false,
       "orchestrator_note": "",
-      "version": 1
+      "version": 9
     },
     {
       "task_id": "MICRO_1TO1_MB_DN_HOA_XUAN_RIVER",
@@ -1153,7 +1153,7 @@
       "brief": "Nâng cấp tiểu khu 1×1km Khu Đô Thị Sinh Thái Đảo Hòa Xuân – Sông Cẩm Lệ (Khu đô thị quy hoạch bàn cờ trên bán đảo Hòa Xuân, Sân vận động Hòa Xuân và cầu Hòa Xuân.) lên chi tiết 1:1 khớp biên địa hình T_E01_S01.",
       "approved_stop": false,
       "orchestrator_note": "",
-      "version": 1
+      "version": 8
     },
     {
       "task_id": "MICRO_1TO1_MB_DN_LIEN_CHIEU_BAY",
@@ -1182,7 +1182,7 @@
       "brief": "Nâng cấp tiểu khu 1×1km Vịnh Liên Chiểu – Cảng Liên Chiểu – Nam Hải Vân (Mũi đất chân Đèo Hải Vân phía Nam, đê chắn sóng cảng Liên Chiểu và mặt vịnh nước sâu.) lên chi tiết 1:1 khớp biên địa hình T_E00_N00.",
       "approved_stop": false,
       "orchestrator_note": "",
-      "version": 1
+      "version": 9
     },
     {
       "task_id": "DATA_07_HAI_CHAU_CORE_STREETS",
@@ -1211,7 +1211,7 @@
       "brief": "Tìm kiếm thông số thực địa, bản đồ mặt bằng, cao độ, góc xoay và hệ tọa độ glTF 1:1 cho hai_chau_core_streets, cau_tuyen_son, filmore_the_royal_bach_dang, svd_hoa_xuan_cung_the_thao.",
       "approved_stop": false,
       "orchestrator_note": "",
-      "version": 1
+      "version": 8
     },
     {
       "task_id": "DATA_08_SON_TRA_AN_HAI_STREETS",
@@ -1238,7 +1238,7 @@
       "brief": "Tìm kiếm thông số thực địa, bản đồ mặt bằng, cao độ, góc xoay và hệ tọa độ glTF 1:1 cho son_tra_an_hai_streets, hilton_azura_song_han, cong_vien_bien_dong_au_co.",
       "approved_stop": false,
       "orchestrator_note": "",
-      "version": 1
+      "version": 8
     },
     {
       "task_id": "DATA_09_NGU_HANH_SON_COAST_RESORTS",
@@ -1265,7 +1265,7 @@
       "brief": "Tìm kiếm thông số thực địa, bản đồ mặt bằng, cao độ, góc xoay và hệ tọa độ glTF 1:1 cho ngu_hanh_son_resorts_strip, furama_ariyana_my_khe, chua_quan_the_am_hoa_hai.",
       "approved_stop": false,
       "orchestrator_note": "",
-      "version": 1
+      "version": 8
     },
     {
       "task_id": "DATA_10_THANH_KHE_LIEN_CHIEU_BAY",
@@ -1292,7 +1292,7 @@
       "brief": "Tìm kiếm thông số thực địa, bản đồ mặt bằng, cao độ, góc xoay và hệ tọa độ glTF 1:1 cho nut_giao_nga_ba_hue, ga_danang_cho_con, nguyen_tat_thanh_hoa_khanh.",
       "approved_stop": false,
       "orchestrator_note": "",
-      "version": 1
+      "version": 8
     },
     {
       "task_id": "DATA_11_BANA_HOAVANG_ECOLOGY",
@@ -1319,7 +1319,7 @@
       "brief": "Tìm kiếm thông số thực địa, bản đồ mặt bằng, cao độ, góc xoay và hệ tọa độ glTF 1:1 cho nui_than_tai_suoi_mo, hoa_trung_lake_spec, dong_nghe_valley_spec.",
       "approved_stop": false,
       "orchestrator_note": "",
-      "version": 1
+      "version": 8
     },
     {
       "task_id": "DATA_12_HAIVAN_SONTRA_ECOLOGY",
@@ -1348,7 +1348,7 @@
       "brief": "Tìm kiếm thông số thực địa, bản đồ mặt bằng, cao độ, góc xoay và hệ tọa độ glTF 1:1 cho cau_vom_don_ca_haivan, ham_hai_van_cua_nam, intercontinental_son_tra, dinh_ban_co_tram_rada.",
       "approved_stop": false,
       "orchestrator_note": "",
-      "version": 1
+      "version": 8
     },
     {
       "task_id": "HERO_1TO1_NUT_GIAO_NGA_BA_HUE",
@@ -1797,7 +1797,7 @@
       "brief": "Nâng cấp tiểu khu 1×1km Khu Phố Tây An Thượng – Bãi Tắm Mỹ An (Mạng lưới phố du lịch An Thượng 1–4, dãy boutique hotel, quán café biển và đại lộ Võ Nguyên Giáp.) lên chi tiết 1:1 khớp biên địa hình T_E01_S01.",
       "approved_stop": false,
       "orchestrator_note": "",
-      "version": 1
+      "version": 8
     },
     {
       "task_id": "MICRO_1TO1_MB_DN_THUAN_PHUOC_WEST",
@@ -1826,7 +1826,7 @@
       "brief": "Nâng cấp tiểu khu 1×1km Cụm Đô Thị Thuận Phước Tây – Đường Như Nguyệt (Đầu cầu Thuận Phước phía Hải Châu, công viên bến du thuyền và phố thương mại ven vịnh.) lên chi tiết 1:1 khớp biên địa hình T_E01_N00.",
       "approved_stop": false,
       "orchestrator_note": "",
-      "version": 1
+      "version": 8
     },
     {
       "task_id": "MICRO_1TO1_MB_DN_SON_TRA_BAI_BAC",
@@ -1855,7 +1855,7 @@
       "brief": "Nâng cấp tiểu khu 1×1km Vịnh Bãi Bắc Sơn Trà – InterContinental Peninsula (Vòng cung vịnh Bãi Bắc núi rừng Sơn Trà dốc đứng tiếp giáp mặt biển trong xanh.) lên chi tiết 1:1 khớp biên địa hình T_E02_N00.",
       "approved_stop": false,
       "orchestrator_note": "",
-      "version": 1
+      "version": 8
     },
     {
       "task_id": "MICRO_1TO1_MB_DN_SON_TRA_MUI_NGHE",
@@ -1884,7 +1884,7 @@
       "brief": "Nâng cấp tiểu khu 1×1km Mũi Nghê – Cực Đông Bán Đảo Sơn Trà (Ghềnh đá tự nhiên hình sư tử vươn ra Biển Đông tại cực Đông bán đảo Sơn Trà.) lên chi tiết 1:1 khớp biên địa hình T_E02_N00.",
       "approved_stop": false,
       "orchestrator_note": "",
-      "version": 1
+      "version": 8
     },
     {
       "task_id": "MICRO_1TO1_MB_DN_CAM_LE_BRIDGE",
@@ -1913,7 +1913,7 @@
       "brief": "Nâng cấp tiểu khu 1×1km Khu Đô Thị Cầu Cẩm Lệ – Cách Mạng Tháng Tám (Nút giao cầu Cẩm Lệ bắc qua sông Cẩm Lệ nối Cẩm Lệ – Hòa Vang với khu dân cư hai bờ.) lên chi tiết 1:1 khớp biên địa hình T_E01_S01.",
       "approved_stop": false,
       "orchestrator_note": "",
-      "version": 1
+      "version": 8
     },
     {
       "task_id": "MICRO_1TO1_MB_DN_HOA_KHANH_TECH",
@@ -1942,7 +1942,7 @@
       "brief": "Nâng cấp tiểu khu 1×1km Khu Công Nghệ Cao & Cụm Đô Thị Hòa Khánh (Khu công nghiệp, nhà xưởng quy mô lớn, đại học Bách Khoa và trục Nguyễn Lương Bằng.) lên chi tiết 1:1 khớp biên địa hình T_E00_N00.",
       "approved_stop": false,
       "orchestrator_note": "",
-      "version": 1
+      "version": 8
     },
     {
       "task_id": "MICRO_1TO1_MB_DN_HOA_TRUNG_LAKE",
@@ -1971,7 +1971,7 @@
       "brief": "Nâng cấp tiểu khu 1×1km Hồ Hòa Trung – Thảo Nguyên Xanh Hòa Liên (Hồ thủy lợi nhân tạo giữa đồi cỏ xanh mướt và tuyến đường lên Hòa Bắc – Bà Nà.) lên chi tiết 1:1 khớp biên địa hình T_W01_N00.",
       "approved_stop": false,
       "orchestrator_note": "",
-      "version": 1
+      "version": 8
     },
     {
       "task_id": "MICRO_1TO1_MB_DN_DONG_NGHE_VALLEY",
@@ -2000,7 +2000,7 @@
       "brief": "Nâng cấp tiểu khu 1×1km Thung Lũng Hồ Đồng Nghệ – Hòa Khương (Lòng hồ Đồng Nghệ uốn lượn giữa dãy núi Hòa Vang phía Tây Nam thành phố.) lên chi tiết 1:1 khớp biên địa hình T_W01_S02.",
       "approved_stop": false,
       "orchestrator_note": "",
-      "version": 1
+      "version": 8
     },
     {
       "task_id": "MICRO_1TO1_MB_DN_HAI_VAN_NORTH_CURVE",
@@ -2029,7 +2029,7 @@
       "brief": "Nâng cấp tiểu khu 1×1km Cua Tay Áo Đèo Hải Vân Bắc & Cầu Vòm Đồn Cả (Đoạn đèo Hải Vân khúc khuỷu hướng vịnh Lăng Cô với cầu đường sắt cổ ẩn dưới tán rừng.) lên chi tiết 1:1 khớp biên địa hình T_E00_N01.",
       "approved_stop": false,
       "orchestrator_note": "",
-      "version": 1
+      "version": 8
     },
     {
       "task_id": "MICRO_1TO1_MB_DN_THANG_LONG_RIVERWALK",
@@ -2058,7 +2058,7 @@
       "brief": "Nâng cấp tiểu khu 1×1km Công Viên Ven Sông Thăng Long – Cầu Hòa Xuân (Dải công viên cây xanh, biệt thự đảo Cồn Dầu và bờ kè sông Hàn khu vực Hòa Cường Nam.) lên chi tiết 1:1 khớp biên địa hình T_E01_S01.",
       "approved_stop": false,
       "orchestrator_note": "",
-      "version": 1
+      "version": 8
     }
   ]
 }
