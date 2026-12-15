@@ -1,0 +1,1730 @@
+{
+  "passed": true,
+  "audited_at_utc": "2026-12-15T15:59:18.667141+00:00",
+  "tiles_summary": {
+    "passed": true,
+    "terrain_tiles_verified": 24,
+    "checked_seam_pairs": 38,
+    "max_seam_error_m": 0.0,
+    "has_sea_surface": true
+  },
+  "landmarks_verified": 36,
+  "landmarks_failures": [],
+  "microblocks_verified": 22,
+  "microblocks_failures": [],
+  "assets_sizes_mb": {
+    "tiles_mb": 143.05,
+    "landmarks_mb": 102.98,
+    "microblocks_mb": 58.84,
+    "gis_mb": 6.96,
+    "total_assets_mb": 321.94
+  },
+  "landmarks": [
+    {
+      "id": "cau_rong",
+      "version": 17,
+      "ground_y": 0.05,
+      "dem_y": -0.3,
+      "skirt_m": 0.0,
+      "yaw_deg": 2.7,
+      "size_mb": 3.237,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 24,
+      "materials": 24,
+      "images": 96,
+      "emissive_textures": 24,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        0.0,
+        0.0
+      ],
+      "bbox_y": [
+        -0.85,
+        38.01
+      ],
+      "errors": []
+    },
+    {
+      "id": "cau_tran_thi_ly",
+      "version": 17,
+      "ground_y": 0.05,
+      "dem_y": -0.3,
+      "skirt_m": 0.0,
+      "yaw_deg": 6.6,
+      "size_mb": 3.294,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 24,
+      "materials": 24,
+      "images": 96,
+      "emissive_textures": 24,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        -0.03,
+        0.0
+      ],
+      "bbox_y": [
+        -0.85,
+        145.48
+      ],
+      "errors": []
+    },
+    {
+      "id": "cau_song_han",
+      "version": 17,
+      "ground_y": 0.05,
+      "dem_y": -0.3,
+      "skirt_m": 0.0,
+      "yaw_deg": 7.9,
+      "size_mb": 2.706,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 24,
+      "materials": 24,
+      "images": 120,
+      "emissive_textures": 24,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        0.0,
+        0.0
+      ],
+      "bbox_y": [
+        -0.85,
+        42.0
+      ],
+      "errors": []
+    },
+    {
+      "id": "cau_thuan_phuoc",
+      "version": 17,
+      "ground_y": 0.05,
+      "dem_y": -0.3,
+      "skirt_m": 0.0,
+      "yaw_deg": 26.8,
+      "size_mb": 1.427,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 2,
+      "materials": 24,
+      "images": 96,
+      "emissive_textures": 24,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        0.0,
+        0.0
+      ],
+      "bbox_y": [
+        -0.95,
+        80.0
+      ],
+      "errors": []
+    },
+    {
+      "id": "cau_vang_bana",
+      "version": 17,
+      "ground_y": 1405.68,
+      "dem_y": 1405.68,
+      "skirt_m": 0.0,
+      "yaw_deg": 0.0,
+      "size_mb": 4.062,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 2,
+      "materials": 24,
+      "images": 96,
+      "emissive_textures": 24,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        0.0,
+        -8.65
+      ],
+      "bbox_y": [
+        -0.85,
+        32.0
+      ],
+      "errors": []
+    },
+    {
+      "id": "lang_phap_bana",
+      "version": 17,
+      "ground_y": 1453.67,
+      "dem_y": 1453.67,
+      "skirt_m": 42.0,
+      "yaw_deg": 0.0,
+      "size_mb": 5.685,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 3,
+      "materials": 24,
+      "images": 120,
+      "emissive_textures": 24,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        0.0,
+        0.0
+      ],
+      "bbox_y": [
+        -0.9,
+        58.0
+      ],
+      "errors": []
+    },
+    {
+      "id": "chua_linh_ung_son_tra",
+      "version": 17,
+      "ground_y": 92.32,
+      "dem_y": 92.32,
+      "skirt_m": 0.0,
+      "yaw_deg": 0.0,
+      "size_mb": 1.7,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 3,
+      "materials": 24,
+      "images": 96,
+      "emissive_textures": 24,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        0.0,
+        0.0
+      ],
+      "bbox_y": [
+        -0.85,
+        67.0
+      ],
+      "errors": []
+    },
+    {
+      "id": "hai_van_quan",
+      "version": 17,
+      "ground_y": 467.26,
+      "dem_y": 467.26,
+      "skirt_m": 37.1,
+      "yaw_deg": 0.0,
+      "size_mb": 3.296,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 3,
+      "materials": 24,
+      "images": 96,
+      "emissive_textures": 24,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        0.0,
+        0.0
+      ],
+      "bbox_y": [
+        -0.85,
+        14.0
+      ],
+      "errors": []
+    },
+    {
+      "id": "trung_tam_hanh_chinh_danang",
+      "version": 17,
+      "ground_y": 10.29,
+      "dem_y": 10.29,
+      "skirt_m": 0.0,
+      "yaw_deg": 0.0,
+      "size_mb": 3.41,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 3,
+      "materials": 24,
+      "images": 120,
+      "emissive_textures": 24,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        0.0,
+        0.0
+      ],
+      "bbox_y": [
+        -0.8,
+        166.8
+      ],
+      "errors": []
+    },
+    {
+      "id": "wyndham_soleil_my_khe",
+      "version": 17,
+      "ground_y": 9.17,
+      "dem_y": 9.17,
+      "skirt_m": 0.0,
+      "yaw_deg": 0.0,
+      "size_mb": 2.144,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 24,
+      "materials": 24,
+      "images": 120,
+      "emissive_textures": 24,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        0.0,
+        0.0
+      ],
+      "bbox_y": [
+        -0.85,
+        196.0
+      ],
+      "errors": []
+    },
+    {
+      "id": "novotel_han_river",
+      "version": 17,
+      "ground_y": 8.15,
+      "dem_y": 8.15,
+      "skirt_m": 0.0,
+      "yaw_deg": 0.0,
+      "size_mb": 3.159,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 3,
+      "materials": 24,
+      "images": 120,
+      "emissive_textures": 24,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        0.0,
+        0.0
+      ],
+      "bbox_y": [
+        -0.75,
+        155.4
+      ],
+      "errors": []
+    },
+    {
+      "id": "sun_wheel_asia_park",
+      "version": 17,
+      "ground_y": 0.27,
+      "dem_y": 0.27,
+      "skirt_m": 0.0,
+      "yaw_deg": 0.0,
+      "size_mb": 3.838,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 3,
+      "materials": 24,
+      "images": 96,
+      "emissive_textures": 24,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        0.0,
+        0.0
+      ],
+      "bbox_y": [
+        -0.6,
+        115.0
+      ],
+      "errors": []
+    },
+    {
+      "id": "ngu_hanh_son_thuy_son",
+      "version": 17,
+      "ground_y": 26.15,
+      "dem_y": 26.15,
+      "skirt_m": 19.2,
+      "yaw_deg": 0.0,
+      "size_mb": 3.82,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 2,
+      "materials": 24,
+      "images": 96,
+      "emissive_textures": 24,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        0.0,
+        0.0
+      ],
+      "bbox_y": [
+        -0.9,
+        45.0
+      ],
+      "errors": []
+    },
+    {
+      "id": "san_bay_quoc_te_danang",
+      "version": 17,
+      "ground_y": 7.25,
+      "dem_y": 7.25,
+      "skirt_m": 0.0,
+      "yaw_deg": 0.0,
+      "size_mb": 3.192,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 2,
+      "materials": 24,
+      "images": 96,
+      "emissive_textures": 24,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        0.0,
+        0.0
+      ],
+      "bbox_y": [
+        -0.85,
+        42.0
+      ],
+      "errors": []
+    },
+    {
+      "id": "bao_tang_cham_nha_tho_con_ga",
+      "version": 17,
+      "ground_y": 8.68,
+      "dem_y": 8.68,
+      "skirt_m": 0.0,
+      "yaw_deg": 0.0,
+      "size_mb": 4.128,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 3,
+      "materials": 24,
+      "images": 120,
+      "emissive_textures": 24,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        0.0,
+        0.0
+      ],
+      "bbox_y": [
+        -0.85,
+        70.0
+      ],
+      "errors": []
+    },
+    {
+      "id": "cang_tien_sa_hai_dang_son_tra",
+      "version": 17,
+      "ground_y": 0.05,
+      "dem_y": 0.49,
+      "skirt_m": 0.0,
+      "yaw_deg": 0.0,
+      "size_mb": 4.429,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 3,
+      "materials": 24,
+      "images": 96,
+      "emissive_textures": 24,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        0.0,
+        0.0
+      ],
+      "bbox_y": [
+        -0.95,
+        28.0
+      ],
+      "errors": []
+    },
+    {
+      "id": "cau_nguyen_van_troi",
+      "version": 17,
+      "ground_y": 0.05,
+      "dem_y": -0.3,
+      "skirt_m": 0.0,
+      "yaw_deg": 6.0,
+      "size_mb": 1.606,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 2,
+      "materials": 24,
+      "images": 96,
+      "emissive_textures": 24,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        0.0,
+        6.2
+      ],
+      "bbox_y": [
+        -0.85,
+        18.0
+      ],
+      "errors": []
+    },
+    {
+      "id": "cap_treo_bana",
+      "version": 17,
+      "ground_y": 1404.77,
+      "dem_y": 1404.77,
+      "skirt_m": 40.9,
+      "yaw_deg": 0.0,
+      "size_mb": 1.547,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 2,
+      "materials": 24,
+      "images": 96,
+      "emissive_textures": 24,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        -2.5,
+        0.56
+      ],
+      "bbox_y": [
+        -0.85,
+        42.0
+      ],
+      "errors": []
+    },
+    {
+      "id": "lau_dai_mat_trang_bana",
+      "version": 16,
+      "ground_y": 1474.25,
+      "dem_y": 1474.25,
+      "skirt_m": 42.0,
+      "yaw_deg": 0.0,
+      "size_mb": 1.438,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 2,
+      "materials": 24,
+      "images": 96,
+      "emissive_textures": 24,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        0.0,
+        0.0
+      ],
+      "bbox_y": [
+        -0.85,
+        52.0
+      ],
+      "errors": []
+    },
+    {
+      "id": "thanh_dien_hai_cho_han",
+      "version": 17,
+      "ground_y": 8.5,
+      "dem_y": 8.5,
+      "skirt_m": 0.0,
+      "yaw_deg": 0.0,
+      "size_mb": 1.605,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 3,
+      "materials": 24,
+      "images": 96,
+      "emissive_textures": 24,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        0.0,
+        0.0
+      ],
+      "bbox_y": [
+        -0.85,
+        18.0
+      ],
+      "errors": []
+    },
+    {
+      "id": "m_landmark_times_square",
+      "version": 17,
+      "ground_y": 11.8,
+      "dem_y": 11.8,
+      "skirt_m": 0.0,
+      "yaw_deg": 0.0,
+      "size_mb": 2.945,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 2,
+      "materials": 24,
+      "images": 96,
+      "emissive_textures": 24,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        0.0,
+        0.35
+      ],
+      "bbox_y": [
+        -0.9,
+        189.0
+      ],
+      "errors": []
+    },
+    {
+      "id": "cang_lien_chieu",
+      "version": 17,
+      "ground_y": 0.05,
+      "dem_y": -0.3,
+      "skirt_m": 0.0,
+      "yaw_deg": 0.0,
+      "size_mb": 2.432,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 3,
+      "materials": 23,
+      "images": 92,
+      "emissive_textures": 23,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        -0.59,
+        -1.25
+      ],
+      "bbox_y": [
+        -0.9,
+        35.0
+      ],
+      "errors": []
+    },
+    {
+      "id": "nut_giao_nga_ba_hue",
+      "version": 16,
+      "ground_y": 10.58,
+      "dem_y": 10.58,
+      "skirt_m": 0.0,
+      "yaw_deg": 0.0,
+      "size_mb": 2.235,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 3,
+      "materials": 24,
+      "images": 120,
+      "emissive_textures": 24,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        0.0,
+        12.01
+      ],
+      "bbox_y": [
+        -0.8,
+        65.0
+      ],
+      "errors": []
+    },
+    {
+      "id": "cau_tuyen_son",
+      "version": 16,
+      "ground_y": 0.05,
+      "dem_y": -0.3,
+      "skirt_m": 0.0,
+      "yaw_deg": 10.0,
+      "size_mb": 2.806,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 24,
+      "materials": 24,
+      "images": 96,
+      "emissive_textures": 24,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        0.0,
+        0.0
+      ],
+      "bbox_y": [
+        -0.9,
+        22.05
+      ],
+      "errors": []
+    },
+    {
+      "id": "cau_vom_don_ca_haivan",
+      "version": 16,
+      "ground_y": 321.8,
+      "dem_y": 321.8,
+      "skirt_m": 0.0,
+      "yaw_deg": 0.0,
+      "size_mb": 2.603,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 24,
+      "materials": 24,
+      "images": 96,
+      "emissive_textures": 24,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        -2.0,
+        0.0
+      ],
+      "bbox_y": [
+        -0.8,
+        28.47
+      ],
+      "errors": []
+    },
+    {
+      "id": "intercontinental_son_tra",
+      "version": 17,
+      "ground_y": 4.53,
+      "dem_y": 4.53,
+      "skirt_m": 0.0,
+      "yaw_deg": 0.0,
+      "size_mb": 4.8,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 24,
+      "materials": 24,
+      "images": 120,
+      "emissive_textures": 24,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        0.0,
+        0.0
+      ],
+      "bbox_y": [
+        -0.85,
+        32.0
+      ],
+      "errors": []
+    },
+    {
+      "id": "dinh_ban_co_tram_rada",
+      "version": 16,
+      "ground_y": 494.13,
+      "dem_y": 494.13,
+      "skirt_m": 39.6,
+      "yaw_deg": 0.0,
+      "size_mb": 1.786,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 24,
+      "materials": 24,
+      "images": 120,
+      "emissive_textures": 24,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        0.0,
+        0.0
+      ],
+      "bbox_y": [
+        -0.85,
+        18.0
+      ],
+      "errors": []
+    },
+    {
+      "id": "furama_ariyana_my_khe",
+      "version": 16,
+      "ground_y": 9.83,
+      "dem_y": 9.83,
+      "skirt_m": 0.0,
+      "yaw_deg": 0.0,
+      "size_mb": 4.346,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 3,
+      "materials": 24,
+      "images": 96,
+      "emissive_textures": 24,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        0.0,
+        0.0
+      ],
+      "bbox_y": [
+        -0.8,
+        34.0
+      ],
+      "errors": []
+    },
+    {
+      "id": "hilton_azura_song_han",
+      "version": 16,
+      "ground_y": 7.2,
+      "dem_y": 7.2,
+      "skirt_m": 0.0,
+      "yaw_deg": 0.0,
+      "size_mb": 3.197,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 2,
+      "materials": 18,
+      "images": 72,
+      "emissive_textures": 18,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        0.0,
+        0.0
+      ],
+      "bbox_y": [
+        -0.8,
+        125.0
+      ],
+      "errors": []
+    },
+    {
+      "id": "filmore_the_royal_bach_dang",
+      "version": 16,
+      "ground_y": 1.37,
+      "dem_y": 1.37,
+      "skirt_m": 0.0,
+      "yaw_deg": 0.0,
+      "size_mb": 2.405,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 2,
+      "materials": 24,
+      "images": 120,
+      "emissive_textures": 24,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        0.0,
+        0.0
+      ],
+      "bbox_y": [
+        -0.85,
+        118.0
+      ],
+      "errors": []
+    },
+    {
+      "id": "svd_hoa_xuan_cung_the_thao",
+      "version": 16,
+      "ground_y": 6.29,
+      "dem_y": 6.29,
+      "skirt_m": 0.0,
+      "yaw_deg": 0.0,
+      "size_mb": 1.481,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 2,
+      "materials": 24,
+      "images": 96,
+      "emissive_textures": 24,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        0.0,
+        0.0
+      ],
+      "bbox_y": [
+        -0.75,
+        32.0
+      ],
+      "errors": []
+    },
+    {
+      "id": "ga_danang_cho_con",
+      "version": 17,
+      "ground_y": 10.66,
+      "dem_y": 10.66,
+      "skirt_m": 0.0,
+      "yaw_deg": 0.0,
+      "size_mb": 3.074,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 2,
+      "materials": 24,
+      "images": 96,
+      "emissive_textures": 24,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        0.0,
+        0.0
+      ],
+      "bbox_y": [
+        -0.85,
+        28.0
+      ],
+      "errors": []
+    },
+    {
+      "id": "ham_hai_van_cua_nam",
+      "version": 17,
+      "ground_y": 97.78,
+      "dem_y": 97.78,
+      "skirt_m": 42.0,
+      "yaw_deg": 0.0,
+      "size_mb": 2.698,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 3,
+      "materials": 24,
+      "images": 96,
+      "emissive_textures": 24,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        0.0,
+        34.0
+      ],
+      "bbox_y": [
+        -0.9,
+        24.0
+      ],
+      "errors": []
+    },
+    {
+      "id": "nui_than_tai_suoi_mo",
+      "version": 16,
+      "ground_y": 49.41,
+      "dem_y": 49.41,
+      "skirt_m": 0.0,
+      "yaw_deg": 0.0,
+      "size_mb": 1.509,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 3,
+      "materials": 24,
+      "images": 96,
+      "emissive_textures": 24,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        0.0,
+        0.0
+      ],
+      "bbox_y": [
+        -0.8,
+        35.0
+      ],
+      "errors": []
+    },
+    {
+      "id": "chua_quan_the_am_hoa_hai",
+      "version": 16,
+      "ground_y": 3.49,
+      "dem_y": 3.49,
+      "skirt_m": 0.0,
+      "yaw_deg": 0.0,
+      "size_mb": 1.558,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 3,
+      "materials": 24,
+      "images": 96,
+      "emissive_textures": 24,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        0.0,
+        0.0
+      ],
+      "bbox_y": [
+        -0.85,
+        30.0
+      ],
+      "errors": []
+    },
+    {
+      "id": "cong_vien_bien_dong_au_co",
+      "version": 17,
+      "ground_y": 0.04,
+      "dem_y": 0.04,
+      "skirt_m": 0.0,
+      "yaw_deg": 0.0,
+      "size_mb": 3.385,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 2,
+      "materials": 24,
+      "images": 96,
+      "emissive_textures": 24,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        0.0,
+        0.0
+      ],
+      "bbox_y": [
+        -0.75,
+        16.0
+      ],
+      "errors": []
+    }
+  ],
+  "microblocks": [
+    {
+      "block_id": "MB_DN_BACH_DANG",
+      "version": 16,
+      "target_xz": [
+        7807.4,
+        4341.03
+      ],
+      "offset_m": 1.0,
+      "size_mb": 4.856,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 18,
+      "materials": 18,
+      "images": 72,
+      "emissive_textures": 18,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        7808.4,
+        4341.03
+      ],
+      "bbox_y": [
+        -3.76,
+        133.2
+      ],
+      "errors": []
+    },
+    {
+      "block_id": "MB_DN_HAI_CHAU_CBD",
+      "version": 16,
+      "target_xz": [
+        7786.01,
+        3116.73
+      ],
+      "offset_m": 4.0,
+      "size_mb": 1.533,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 18,
+      "materials": 18,
+      "images": 72,
+      "emissive_textures": 18,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        7790.01,
+        3116.73
+      ],
+      "bbox_y": [
+        -0.69,
+        127.52
+      ],
+      "errors": []
+    },
+    {
+      "block_id": "MB_DN_MY_KHE",
+      "version": 16,
+      "target_xz": [
+        10213.8,
+        4174.09
+      ],
+      "offset_m": 14.04,
+      "size_mb": 2.045,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 18,
+      "materials": 18,
+      "images": 72,
+      "emissive_textures": 18,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        10227.8,
+        4173.06
+      ],
+      "bbox_y": [
+        -1.37,
+        122.2
+      ],
+      "errors": []
+    },
+    {
+      "block_id": "MB_DN_SON_TRA_CHUA",
+      "version": 17,
+      "target_xz": [
+        13636.22,
+        523.2
+      ],
+      "offset_m": 4.19,
+      "size_mb": 2.927,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 18,
+      "materials": 18,
+      "images": 72,
+      "emissive_textures": 18,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        13636.22,
+        527.39
+      ],
+      "bbox_y": [
+        -5.26,
+        192.68
+      ],
+      "errors": []
+    },
+    {
+      "block_id": "MB_DN_BANA_PEAK",
+      "version": 17,
+      "target_xz": [
+        -16898.22,
+        12108.25
+      ],
+      "offset_m": 0.31,
+      "size_mb": 3.07,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 18,
+      "materials": 18,
+      "images": 72,
+      "emissive_textures": 18,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        -16898.28,
+        12108.55
+      ],
+      "bbox_y": [
+        1237.16,
+        1462.36
+      ],
+      "errors": []
+    },
+    {
+      "block_id": "MB_DN_HAI_VAN_PASS",
+      "version": 17,
+      "target_xz": [
+        -2032.06,
+        -9241.45
+      ],
+      "offset_m": 6.65,
+      "size_mb": 2.208,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 10,
+      "materials": 10,
+      "images": 40,
+      "emissive_textures": 10,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        -2025.41,
+        -9241.45
+      ],
+      "bbox_y": [
+        291.53,
+        691.0
+      ],
+      "errors": []
+    },
+    {
+      "block_id": "MB_DN_NGU_HANH_SON",
+      "version": 17,
+      "target_xz": [
+        12117.52,
+        11373.93
+      ],
+      "offset_m": 0.0,
+      "size_mb": 2.604,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 3,
+      "materials": 18,
+      "images": 72,
+      "emissive_textures": 18,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        12117.52,
+        11373.93
+      ],
+      "bbox_y": [
+        -9.66,
+        113.04
+      ],
+      "errors": []
+    },
+    {
+      "block_id": "MB_DN_NGUYEN_TAT_THANH",
+      "version": 17,
+      "target_xz": [
+        5561.44,
+        2114.97
+      ],
+      "offset_m": 18.26,
+      "size_mb": 2.197,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 18,
+      "materials": 18,
+      "images": 56,
+      "emissive_textures": 18,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        5543.35,
+        2112.5
+      ],
+      "bbox_y": [
+        -4.91,
+        86.3
+      ],
+      "errors": []
+    },
+    {
+      "block_id": "MB_DN_TRAN_HUNG_DAO",
+      "version": 17,
+      "target_xz": [
+        8769.96,
+        4697.18
+      ],
+      "offset_m": 16.2,
+      "size_mb": 2.146,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 3,
+      "materials": 18,
+      "images": 72,
+      "emissive_textures": 18,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        8753.76,
+        4697.33
+      ],
+      "bbox_y": [
+        -1.75,
+        93.34
+      ],
+      "errors": []
+    },
+    {
+      "block_id": "MB_DN_NON_NUOC_RESORT",
+      "version": 17,
+      "target_xz": [
+        12620.19,
+        10350.29
+      ],
+      "offset_m": 12.11,
+      "size_mb": 2.775,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 18,
+      "materials": 18,
+      "images": 72,
+      "emissive_textures": 18,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        12608.12,
+        10351.22
+      ],
+      "bbox_y": [
+        -1.15,
+        35.18
+      ],
+      "errors": []
+    },
+    {
+      "block_id": "MB_DN_HOA_XUAN_RIVER",
+      "version": 17,
+      "target_xz": [
+        8502.58,
+        9627.04
+      ],
+      "offset_m": 0.0,
+      "size_mb": 2.387,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 12,
+      "materials": 12,
+      "images": 48,
+      "emissive_textures": 12,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        8502.58,
+        9627.04
+      ],
+      "bbox_y": [
+        -3.37,
+        38.64
+      ],
+      "errors": []
+    },
+    {
+      "block_id": "MB_DN_LIEN_CHIEU_BAY",
+      "version": 17,
+      "target_xz": [
+        -1818.16,
+        -4230.55
+      ],
+      "offset_m": 5.57,
+      "size_mb": 3.582,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 18,
+      "materials": 18,
+      "images": 72,
+      "emissive_textures": 18,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        -1818.97,
+        -4236.06
+      ],
+      "bbox_y": [
+        -3.77,
+        206.35
+      ],
+      "errors": []
+    },
+    {
+      "block_id": "MB_DN_AN_THUONG_PHOBIEN",
+      "version": 16,
+      "target_xz": [
+        10320.75,
+        5843.5
+      ],
+      "offset_m": 21.14,
+      "size_mb": 2.698,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 3,
+      "materials": 18,
+      "images": 72,
+      "emissive_textures": 18,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        10299.61,
+        5843.5
+      ],
+      "bbox_y": [
+        -3.62,
+        90.04
+      ],
+      "errors": []
+    },
+    {
+      "block_id": "MB_DN_THUAN_PHUOC_WEST",
+      "version": 16,
+      "target_xz": [
+        6577.47,
+        2226.28
+      ],
+      "offset_m": 16.75,
+      "size_mb": 2.539,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 18,
+      "materials": 18,
+      "images": 72,
+      "emissive_textures": 18,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        6577.47,
+        2243.03
+      ],
+      "bbox_y": [
+        -1.34,
+        83.26
+      ],
+      "errors": []
+    },
+    {
+      "block_id": "MB_DN_SON_TRA_BAI_BAC",
+      "version": 16,
+      "target_xz": [
+        15935.66,
+        -1614.19
+      ],
+      "offset_m": 7.2,
+      "size_mb": 3.025,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 18,
+      "materials": 18,
+      "images": 76,
+      "emissive_textures": 18,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        15942.86,
+        -1614.16
+      ],
+      "bbox_y": [
+        21.73,
+        451.62
+      ],
+      "errors": []
+    },
+    {
+      "block_id": "MB_DN_SON_TRA_MUI_NGHE",
+      "version": 16,
+      "target_xz": [
+        17753.82,
+        -779.25
+      ],
+      "offset_m": 18.57,
+      "size_mb": 2.752,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 18,
+      "materials": 18,
+      "images": 72,
+      "emissive_textures": 18,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        17753.58,
+        -797.82
+      ],
+      "bbox_y": [
+        -12.48,
+        167.12
+      ],
+      "errors": []
+    },
+    {
+      "block_id": "MB_DN_CAM_LE_BRIDGE",
+      "version": 16,
+      "target_xz": [
+        5828.82,
+        9793.95
+      ],
+      "offset_m": 2.0,
+      "size_mb": 2.549,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 3,
+      "materials": 18,
+      "images": 72,
+      "emissive_textures": 18,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        5828.82,
+        9795.95
+      ],
+      "bbox_y": [
+        1.87,
+        83.08
+      ],
+      "errors": []
+    },
+    {
+      "block_id": "MB_DN_HOA_KHANH_TECH",
+      "version": 16,
+      "target_xz": [
+        106.95,
+        3450.63
+      ],
+      "offset_m": 0.0,
+      "size_mb": 2.087,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 3,
+      "materials": 18,
+      "images": 72,
+      "emissive_textures": 18,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        106.95,
+        3450.63
+      ],
+      "bbox_y": [
+        7.52,
+        50.48
+      ],
+      "errors": []
+    },
+    {
+      "block_id": "MB_DN_HOA_TRUNG_LAKE",
+      "version": 16,
+      "target_xz": [
+        -6524.0,
+        2894.12
+      ],
+      "offset_m": 1.87,
+      "size_mb": 2.269,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 3,
+      "materials": 18,
+      "images": 72,
+      "emissive_textures": 18,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        -6522.14,
+        2893.93
+      ],
+      "bbox_y": [
+        1.68,
+        30.72
+      ],
+      "errors": []
+    },
+    {
+      "block_id": "MB_DN_DONG_NGHE_VALLEY",
+      "version": 16,
+      "target_xz": [
+        -7700.45,
+        15468.01
+      ],
+      "offset_m": 6.89,
+      "size_mb": 3.09,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 18,
+      "materials": 18,
+      "images": 73,
+      "emissive_textures": 18,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        -7698.97,
+        15461.28
+      ],
+      "bbox_y": [
+        11.61,
+        192.29
+      ],
+      "errors": []
+    },
+    {
+      "block_id": "MB_DN_HAI_VAN_NORTH_CURVE",
+      "version": 16,
+      "target_xz": [
+        -2352.92,
+        -10299.46
+      ],
+      "offset_m": 1.36,
+      "size_mb": 1.837,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 10,
+      "materials": 10,
+      "images": 40,
+      "emissive_textures": 10,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        -2351.62,
+        -10299.06
+      ],
+      "bbox_y": [
+        90.07,
+        482.29
+      ],
+      "errors": []
+    },
+    {
+      "block_id": "MB_DN_THANG_LONG_RIVERWALK",
+      "version": 16,
+      "target_xz": [
+        8288.68,
+        6733.8
+      ],
+      "offset_m": 0.25,
+      "size_mb": 3.668,
+      "has_draco": true,
+      "nan_inf": false,
+      "meshes": 3,
+      "materials": 18,
+      "images": 72,
+      "emissive_textures": 18,
+      "max_img_dim": 512,
+      "oversize_imgs": [],
+      "terrain_meshes_present": [],
+      "sea_zfight_left": [],
+      "bad_draco_bvs": [],
+      "bbox_center_xz": [
+        8288.68,
+        6734.05
+      ],
+      "bbox_y": [
+        -3.45,
+        29.58
+      ],
+      "errors": []
+    }
+  ]
+}

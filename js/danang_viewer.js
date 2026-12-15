@@ -28,6 +28,17 @@
   const tiltToggleLabel = document.getElementById('tilt-toggle-label');
   const shadowResLabel = document.getElementById('shadow-res-label');
 
+  function getGraphics() {
+    return window.DanangGraphics || null;
+  }
+
+  function getAssetVer(item) {
+    if (!item) return 17;
+    if (typeof item.version === 'number' && item.version >= 16) return item.version;
+    if (typeof item.asset_version === 'number' && item.asset_version >= 16) return item.asset_version;
+    return 17;
+  }
+
   // Hằng số chiếu tọa độ chuẩn Đà Nẵng (khớp GRID_CONTRACT.json & BlendMax GIS 3D v4.1)
   const LAT0 = 16.1050;
   const LON0 = 108.1500;
@@ -127,45 +138,59 @@
 
   const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 3.5, 160000);
 
-  // Sky Dome Gradient cho vùng biển núi Đà Nẵng
-  const skyUniforms = {
-    topColor: { value: new THREE.Color(0x2867a8) },
-    horizonColor: { value: new THREE.Color(0xd5e8f8) },
-    bottomColor: { value: new THREE.Color(0x13384f) },
-  };
-  const skyDome = new THREE.Mesh(
-    new THREE.SphereGeometry(95000, 32, 16),
-    new THREE.ShaderMaterial({
-      uniforms: skyUniforms,
-      side: THREE.BackSide,
-      depthWrite: false,
-      depthTest: false,
-      fog: false,
-      vertexShader: 'varying vec3 vWPos; void main(){ vWPos = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `
-        uniform vec3 topColor; uniform vec3 horizonColor; uniform vec3 bottomColor; varying vec3 vWPos;
-        void main(){
-          float h = normalize(vWPos).y;
-          vec3 col = h >= 0.0
-            ? mix(horizonColor, topColor, pow(clamp(h, 0.0, 1.0), 0.55))
-            : mix(horizonColor, bottomColor, clamp(-h * 4.0, 0.0, 1.0));
-          gl_FragColor = vec4(col, 1.0);
-        }
-      `,
-    })
-  );
-  skyDome.renderOrder = -1000;
-  skyDome.frustumCulled = false;
-  scene.add(skyDome);
+  // Sky Dome & IBL Environment qua window.DanangGraphics (kèm fallback an toàn)
+  const G0 = getGraphics();
+  let skyObj = null;
+  let skyDome = null;
+  let skyUniforms = null;
+  if (G0 && typeof G0.createPhysicalSkyDome === 'function') {
+    skyObj = G0.createPhysicalSkyDome();
+    skyDome = (skyObj && skyObj.mesh) ? skyObj.mesh : skyObj;
+    skyUniforms = (skyObj && skyObj.uniforms) ? skyObj.uniforms : null;
+  } else {
+    skyUniforms = {
+      topColor: { value: new THREE.Color(0x2867a8) },
+      horizonColor: { value: new THREE.Color(0xd5e8f8) },
+      bottomColor: { value: new THREE.Color(0x13384f) },
+    };
+    skyDome = new THREE.Mesh(
+      new THREE.SphereGeometry(95000, 32, 16),
+      new THREE.ShaderMaterial({
+        uniforms: skyUniforms,
+        side: THREE.BackSide,
+        depthWrite: false,
+        depthTest: false,
+        fog: false,
+        vertexShader: 'varying vec3 vWPos; void main(){ vWPos = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+        fragmentShader: `
+          uniform vec3 topColor; uniform vec3 horizonColor; uniform vec3 bottomColor; varying vec3 vWPos;
+          void main(){
+            float h = normalize(vWPos).y;
+            vec3 col = h >= 0.0
+              ? mix(horizonColor, topColor, pow(clamp(h, 0.0, 1.0), 0.55))
+              : mix(horizonColor, bottomColor, clamp(-h * 4.0, 0.0, 1.0));
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `,
+      })
+    );
+    skyDome.renderOrder = -1000;
+    skyDome.frustumCulled = false;
+  }
+  if (skyDome) scene.add(skyDome);
+
+  const envCtrl = (G0 && typeof G0.createEnvironmentController === 'function')
+    ? G0.createEnvironmentController(renderer, scene)
+    : null;
 
   const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x334155, 0.85);
   scene.add(hemiLight);
 
   const sunLight = new THREE.DirectionalLight(0xfff6e5, 2.05);
   sunLight.castShadow = true;
-  const shadowRes = deviceProfile.isMobile ? 1024 : 2048;
-  sunLight.shadow.mapSize.set(shadowRes, shadowRes);
-  if (shadowResLabel) shadowResLabel.textContent = `Bóng đổ thực ${shadowRes}px`;
+  const baseShadowRes = deviceProfile.isMobile ? 1024 : 2048;
+  sunLight.shadow.mapSize.set(baseShadowRes, baseShadowRes);
+  if (shadowResLabel) shadowResLabel.textContent = `Bóng đổ thực ${baseShadowRes}px`;
   sunLight.shadow.camera.near = 200;
   sunLight.shadow.camera.far = 45000;
   sunLight.shadow.bias = -0.0005;
@@ -190,6 +215,8 @@
 
   const layerVisible = {
     terrain: true,
+    landmarks: true,
+    microblocks: true,
     buildings: true,
     roads: true,
     water: true,
@@ -210,6 +237,7 @@
     pitch: 0.56,
     goalPitch: 0.56,
     damping: 0.14,
+    dampingRate: 12.0,
     flyAnim: null,
   };
 
@@ -275,7 +303,7 @@
     );
     camera.lookAt(camState.target);
     camera.updateMatrixWorld();
-    skyDome.position.copy(camera.position);
+    if (skyDome) skyDome.position.copy(camera.position);
 
     if (compassNeedle) {
       const deg = Math.round((-camState.yaw * 180 / Math.PI) * 2) * 0.5;
@@ -315,6 +343,7 @@
     camState.goalPitch = pitch;
     camState.goalYaw = camState.yaw + dYaw;
     noteUserInput();
+    if (typeof prioritizeHeroNear === 'function') prioritizeHeroNear(x, z);
   }
 
   function cancelFlyAnim() {
@@ -347,21 +376,40 @@
   function pickWorldPoint(clientX, clientY) {
     tmpVec2.set((clientX / window.innerWidth) * 2 - 1, -(clientY / window.innerHeight) * 2 + 1);
     raycaster.setFromCamera(tmpVec2, camera);
-    const candidates = [];
-    [groups.landmarks, groups.microblocks, groups.buildings, groups.terrain].forEach(root => {
-      if (!root.visible) return;
-      root.traverse(obj => {
-        if (!obj.isMesh || !obj.visible || !obj.geometry) return;
-        const bs = obj.geometry.boundingSphere;
-        if (!bs) { candidates.push(obj); return; }
-        _sphereW.copy(bs).applyMatrix4(obj.matrixWorld);
-        if (raycaster.ray.intersectsSphere(_sphereW)) candidates.push(obj);
-      });
-    });
-    if (candidates.length > 0 && candidates.length <= 48) {
-      const hits = raycaster.intersectObjects(candidates, false);
-      if (hits.length > 0) return { point: hits[0].point.clone(), mesh: hits[0].object };
-    }
+
+    const collectHits = (roots, maxCount) => {
+      const list = [];
+      for (let r = 0; r < roots.length; r++) {
+        const root = roots[r];
+        if (!root || !root.visible) continue;
+        root.traverse(obj => {
+          if (!obj.isMesh || !obj.visible || !obj.geometry) return;
+          const bs = obj.geometry.boundingSphere;
+          if (!bs) {
+            list.push({ obj, d: 0 });
+            return;
+          }
+          _sphereW.copy(bs).applyMatrix4(obj.matrixWorld);
+          if (raycaster.ray.intersectsSphere(_sphereW)) {
+            list.push({ obj, d: _sphereW.center.distanceToSquared(camera.position) });
+          }
+        });
+      }
+      if (!list.length) return null;
+      if (list.length > maxCount) {
+        list.sort((a, b) => a.d - b.d);
+        list.length = maxCount;
+      }
+      const hits = raycaster.intersectObjects(list.map(it => it.obj), false);
+      return hits.length > 0 ? { point: hits[0].point.clone(), mesh: hits[0].object } : null;
+    };
+
+    const heroHit = collectHits([groups.landmarks, groups.microblocks], 120);
+    if (heroHit) return heroHit;
+
+    const baseHit = collectHits([groups.buildings, groups.terrain], 64);
+    if (baseHit) return baseHit;
+
     if (raycaster.ray.intersectPlane(groundPlane, tmpHit)) {
       return { point: tmpHit.clone(), mesh: null };
     }
@@ -401,6 +449,12 @@
   let pinchDist0 = 0;
   let pinchDistGoal0 = 0;
 
+  function setPointerDragging(val) {
+    isPointerDragging = val;
+    container?.classList.toggle('dragging', val);
+  }
+
+  let clickInspectTimer = null;
   canvas.addEventListener('contextmenu', e => e.preventDefault());
   canvas.addEventListener('pointerdown', e => {
     activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -410,11 +464,12 @@
       pinchDistGoal0 = camState.goalDist;
       return;
     }
-    isPointerDragging = true;
+    setPointerDragging(true);
     dragBtn = e.button;
     lastPX = downPX = e.clientX;
     lastPY = downPY = e.clientY;
     cancelFlyAnim();
+    if (typeof stopTour === 'function' && tourActive) stopTour();
     noteUserInput();
   });
 
@@ -450,20 +505,42 @@
     activePointers.delete(e.pointerId);
     if (!isPointerDragging) return;
     const moved = Math.hypot(e.clientX - downPX, e.clientY - downPY);
-    isPointerDragging = false;
-    if (moved < 5 && dragBtn === 0 && measureActive) {
-      handleMeasureClick(e.clientX, e.clientY);
+    setPointerDragging(false);
+    if (moved < 5 && dragBtn === 0) {
+      if (measureActive) {
+        handleMeasureClick(e.clientX, e.clientY);
+      } else {
+        const cx = e.clientX;
+        const cy = e.clientY;
+        if (clickInspectTimer) clearTimeout(clickInspectTimer);
+        clickInspectTimer = setTimeout(() => {
+          clickInspectTimer = null;
+          if (typeof handleSingleCanvasClick === 'function') handleSingleCanvasClick(cx, cy);
+        }, 210);
+      }
     }
     dragBtn = -1;
+  });
+  window.addEventListener('pointercancel', e => {
+    activePointers.delete(e.pointerId);
+    if (isPointerDragging) {
+      setPointerDragging(false);
+      dragBtn = -1;
+    }
   });
 
   canvas.addEventListener('wheel', e => {
     e.preventDefault();
+    if (typeof stopTour === 'function' && tourActive) stopTour();
     const factor = e.deltaY > 0 ? 1.13 : 0.885;
     zoomTowardPoint(factor, e.clientX, e.clientY);
   }, { passive: false });
 
   canvas.addEventListener('dblclick', e => {
+    if (clickInspectTimer) {
+      clearTimeout(clickInspectTimer);
+      clickInspectTimer = null;
+    }
     const hit = pickWorldPoint(e.clientX, e.clientY);
     if (!hit) return;
     if (focusPing) {
@@ -478,27 +555,61 @@
   const pressedKeys = new Set();
   window.addEventListener('keydown', e => {
     if (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) {
-      if (e.key === 'Escape') document.activeElement.blur();
+      if (e.key === 'Escape') {
+        document.activeElement.blur();
+        document.getElementById('search-wrap')?.classList.remove('mobile-open');
+        const sr = document.getElementById('search-results');
+        if (sr) sr.hidden = true;
+      }
       return;
     }
-    pressedKeys.add(e.key.toLowerCase());
+    const kl = e.key.toLowerCase();
+    pressedKeys.add(kl);
     if (e.key === '/') {
       e.preventDefault();
+      const sw = document.getElementById('search-wrap');
+      if (deviceProfile.isMobile && sw) sw.classList.add('mobile-open');
       document.getElementById('search-input')?.focus();
-    } else if (e.key.toLowerCase() === 'r') {
+    } else if (kl === 'r') {
       flyToPreset('overview');
-    } else if (e.key.toLowerCase() === 'b') {
-      controlPanel?.classList.toggle('collapsed');
-    } else if (e.key.toLowerCase() === 'h') {
+    } else if (kl === 'b') {
+      setStudioPanelOpen(controlPanel?.classList.contains('collapsed'));
+    } else if (kl === 'h') {
       document.body.classList.toggle('cinema-mode');
       const exitBtn = document.getElementById('exit-cinema-btn');
       if (exitBtn) exitBtn.hidden = !document.body.classList.contains('cinema-mode');
-    } else if (e.key.toLowerCase() === 'g') {
+    } else if (kl === 'g') {
       toggleTilt2D3D();
-    } else if (e.key.toLowerCase() === 'k') {
+    } else if (kl === 'k') {
       toggleMeasureMode();
-    } else if (e.key.toLowerCase() === 'p') {
+    } else if (kl === 'p') {
       captureScreenshot();
+    } else if (kl === 't') {
+      if (typeof toggleTour === 'function') toggleTour();
+    } else if (e.key >= '1' && e.key <= '5') {
+      const idx = Number(e.key) - 1;
+      const btns = document.querySelectorAll('.dock-mood-btn');
+      if (btns[idx]) btns[idx].click();
+    } else if (e.key === 'Escape') {
+      const perfPop = document.getElementById('quality-popover');
+      if (perfPop) perfPop.hidden = true;
+      if (typeof hideInspectCard === 'function') hideInspectCard();
+      if (measureActive) {
+        measureActive = false;
+        measureBtn?.classList.remove('active');
+        document.body.classList.remove('measure-active');
+        if (measureHud) measureHud.hidden = true;
+        clearMeasure();
+      }
+      if (document.body.classList.contains('cinema-mode')) {
+        document.body.classList.remove('cinema-mode');
+        const exitBtn = document.getElementById('exit-cinema-btn');
+        if (exitBtn) exitBtn.hidden = true;
+      }
+      document.getElementById('search-wrap')?.classList.remove('mobile-open');
+      const sr = document.getElementById('search-results');
+      if (sr) sr.hidden = true;
+      if (typeof stopTour === 'function' && tourActive) stopTour();
     }
   });
   window.addEventListener('keyup', e => pressedKeys.delete(e.key.toLowerCase()));
@@ -518,22 +629,21 @@
   function toggleMeasureMode() {
     measureActive = !measureActive;
     measureBtn?.classList.toggle('active', measureActive);
+    document.body.classList.toggle('measure-active', measureActive);
     if (measureHud) measureHud.hidden = !measureActive;
     if (!measureActive) clearMeasure();
   }
-  function handleMeasureClick(cx, cy) {
-    const hit = pickWorldPoint(cx, cy);
-    if (!hit) return;
+  function addMeasurePoint(point) {
     if (measurePts.length >= 2) clearMeasure();
-    measurePts.push(hit.point);
+    measurePts.push(point);
     const pin = new THREE.Mesh(
       new THREE.SphereGeometry(Math.max(4, camState.dist * 0.004), 12, 12),
       new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
     );
-    pin.position.copy(hit.point);
+    pin.position.copy(point);
     groups.measure.add(pin);
     if (measurePts.length === 1) {
-      if (measureReadout) measureReadout.textContent = `Điểm A (${hit.point.y.toFixed(1)} m). Chọn tiếp điểm B…`;
+      if (measureReadout) measureReadout.textContent = `Điểm A (${point.y.toFixed(1)} m). Chọn tiếp điểm B…`;
     } else {
       const a = measurePts[0];
       const b = measurePts[1];
@@ -548,11 +658,17 @@
       }
     }
   }
+  function handleMeasureClick(cx, cy) {
+    const hit = pickWorldPoint(cx, cy);
+    if (!hit) return;
+    addMeasurePoint(hit.point);
+  }
   measureBtn?.addEventListener('click', toggleMeasureMode);
   document.getElementById('measure-clear-btn')?.addEventListener('click', clearMeasure);
   document.getElementById('measure-close-btn')?.addEventListener('click', () => {
     measureActive = false;
     measureBtn?.classList.remove('active');
+    document.body.classList.remove('measure-active');
     if (measureHud) measureHud.hidden = true;
     clearMeasure();
   });
@@ -562,6 +678,11 @@
   let currentNightFactor = 0.0;
   let currentMinutes = 600;
   let currentFogPct = 12;
+  let manualExposure = null;
+  let manualNightOverride = false;
+  let timelapseActive = false;
+  const currentSunDir = new THREE.Vector3(0.55, 0.72, 0.42).normalize();
+  let currentMoodState = null;
 
   function patchHighriseFacadeShader(mat) {
     if (!mat || !mat.name || !mat.name.includes('BM_Mat_Facade_hr_') || mat.userData._patchedFacade) return;
@@ -584,6 +705,11 @@
 
   function registerMaterialFeatures(mat, isLandmark) {
     if (!mat) return;
+    const G = getGraphics();
+    if (G && typeof G.configureMaterialLighting === 'function') {
+      G.configureMaterialLighting(mat, isLandmark, nightGlowMats, currentNightFactor);
+      return;
+    }
     patchHighriseFacadeShader(mat);
     const nm = (mat.name || '').toUpperCase();
     if (nm.includes('TERRAIN') || nm.includes('WATER') || nm.includes('TREE')) return;
@@ -598,53 +724,101 @@
     }
   }
 
-  function updateAtmosphere() {
-    const t = currentMinutes / 1440; // 0..1
+  function updateAtmosphere(forceEnv) {
+    const G = getGraphics();
+    if (G && typeof G.computeAtmosphereState === 'function') {
+      const mood = G.computeAtmosphereState(currentMinutes, currentFogPct, currentNightFactor * 100);
+      currentMoodState = mood;
+      if (mood.sunDir) currentSunDir.copy(mood.sunDir);
+      sunLight.userData.sunDir = currentSunDir;
+      if (mood.sunColor) sunLight.color.copy(mood.sunColor);
+      if (typeof mood.sunIntensity === 'number') sunLight.intensity = mood.sunIntensity;
+      if (mood.hemiSky) hemiLight.color.copy(mood.hemiSky);
+      if (mood.hemiGround) hemiLight.groundColor.copy(mood.hemiGround);
+      if (typeof mood.hemiIntensity === 'number') hemiLight.intensity = mood.hemiIntensity;
+      if (mood.horizonColor) {
+        scene.fog.color.copy(mood.horizonColor);
+        scene.background.copy(mood.horizonColor);
+      }
+      if (typeof mood.fogDensity === 'number') scene.fog.density = mood.fogDensity;
+
+      const targetExp = manualExposure !== null ? manualExposure : (typeof mood.exposure === 'number' ? mood.exposure : 1.02);
+      renderer.toneMappingExposure = targetExp;
+      if (manualExposure === null) {
+        const expEl = document.getElementById('exposure-slider');
+        const expVal = document.getElementById('exposure-val');
+        if (expEl) expEl.value = targetExp.toFixed(2);
+        if (expVal) expVal.textContent = targetExp.toFixed(2);
+      }
+
+      if (skyObj && typeof skyObj.update === 'function') {
+        skyObj.update(currentSunDir, mood, performance.now() * 0.001);
+      }
+      if (envCtrl && typeof envCtrl.update === 'function') {
+        envCtrl.update(currentSunDir, mood, Boolean(forceEnv));
+      }
+      if (typeof G.updateNightRegistry === 'function') {
+        G.updateNightRegistry(nightGlowMats, currentNightFactor);
+      }
+      shadowDirty = true;
+      return;
+    }
+
+    const t = currentMinutes / 1440;
     const sunAngle = (t - 0.25) * Math.PI * 2;
     const elev = Math.sin(sunAngle);
     const az = 0.72 + t * 1.4;
-    const dir = new THREE.Vector3(Math.cos(az) * Math.cos(Math.max(0.08, elev)), Math.max(0.12, elev), Math.sin(az) * Math.cos(Math.max(0.08, elev))).normalize();
-    sunLight.userData.sunDir = dir;
+    currentSunDir.set(Math.cos(az) * Math.cos(Math.max(0.08, elev)), Math.max(0.12, elev), Math.sin(az) * Math.cos(Math.max(0.08, elev))).normalize();
+    sunLight.userData.sunDir = currentSunDir;
 
     const isNight = currentMinutes < 330 || currentMinutes > 1110;
     const isGolden = (currentMinutes >= 330 && currentMinutes <= 430) || (currentMinutes >= 1000 && currentMinutes <= 1110);
     if (isNight) {
-      skyUniforms.topColor.value.setHex(0x050b16);
-      skyUniforms.horizonColor.value.setHex(0x0f1f36);
-      skyUniforms.bottomColor.value.setHex(0x030812);
+      if (skyUniforms) {
+        skyUniforms.topColor.value.setHex(0x050b16);
+        skyUniforms.horizonColor.value.setHex(0x0f1f36);
+        skyUniforms.bottomColor.value.setHex(0x030812);
+      }
       sunLight.color.setHex(0x8bb4e8);
       sunLight.intensity = 0.52;
       hemiLight.color.setHex(0x1e3a5f);
       hemiLight.groundColor.setHex(0x0f172a);
       hemiLight.intensity = 0.58;
     } else if (isGolden) {
-      skyUniforms.topColor.value.setHex(0x3a6499);
-      skyUniforms.horizonColor.value.setHex(0xf4b686);
-      skyUniforms.bottomColor.value.setHex(0x17374b);
+      if (skyUniforms) {
+        skyUniforms.topColor.value.setHex(0x3a6499);
+        skyUniforms.horizonColor.value.setHex(0xf4b686);
+        skyUniforms.bottomColor.value.setHex(0x17374b);
+      }
       sunLight.color.setHex(0xffcb96);
       sunLight.intensity = 1.95;
       hemiLight.color.setHex(0xfde68a);
       hemiLight.groundColor.setHex(0x334155);
       hemiLight.intensity = 0.75;
     } else {
-      skyUniforms.topColor.value.setHex(0x2867a8);
-      skyUniforms.horizonColor.value.setHex(0xd4e8f8);
-      skyUniforms.bottomColor.value.setHex(0x12384f);
+      if (skyUniforms) {
+        skyUniforms.topColor.value.setHex(0x2867a8);
+        skyUniforms.horizonColor.value.setHex(0xd4e8f8);
+        skyUniforms.bottomColor.value.setHex(0x12384f);
+      }
       sunLight.color.setHex(0xfff7ea);
       sunLight.intensity = 2.08;
       hemiLight.color.setHex(0xdbeafe);
       hemiLight.groundColor.setHex(0x334155);
       hemiLight.intensity = 0.85;
     }
-    scene.fog.color.copy(skyUniforms.horizonColor.value);
+    if (skyUniforms) scene.fog.color.copy(skyUniforms.horizonColor.value);
     scene.fog.density = 0.000004 + (currentFogPct / 100) * 0.000045;
     nightGlowMats.forEach(m => {
-      m.emissive.copy(m.userData.nightColor);
-      m.emissiveIntensity = currentNightFactor * m.userData.nightMax;
+      if (m.userData && m.userData.nightColor) {
+        m.emissive.copy(m.userData.nightColor);
+        m.emissiveIntensity = currentNightFactor * m.userData.nightMax;
+      }
     });
-    if (seaMaterial) {
+    if (seaMaterial && seaMaterial.color) {
       seaMaterial.color.setHex(isNight ? 0x092438 : isGolden ? 0x1d526b : 0x155d7d);
     }
+    if (manualExposure !== null) renderer.toneMappingExposure = manualExposure;
     shadowDirty = true;
   }
 
@@ -655,18 +829,27 @@
   const gltfLoader = new THREE.GLTFLoader();
   gltfLoader.setDRACOLoader(dracoLoader);
 
-  // Cây xanh 2-tier InstancedMesh chia 4 sắc độ nhiệt đới Sơn Trà / Bà Nà / đường phố
-  const treeCanopyGeo = new THREE.ConeGeometry(4.8, 12.0, 5);
-  treeCanopyGeo.translate(0, 10.0, 0);
-  const treeCanopyMats = [0x1c4f2c, 0x2a6936, 0x357b3d, 0x225a44].map(
+  // Cây xanh 2-tier InstancedMesh qua window.DanangGraphics (kèm fallback an toàn)
+  const treeAssets = (G0 && typeof G0.createLayeredTreeAssets === 'function') ? G0.createLayeredTreeAssets() : null;
+  const fallbackTreeGeo = new THREE.ConeGeometry(4.8, 12.0, 5);
+  fallbackTreeGeo.translate(0, 10.0, 0);
+  const fallbackTreeMats = [0x1c4f2c, 0x2a6936, 0x357b3d, 0x225a44].map(
     c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.88, metalness: 0.0 })
   );
+  const treeCanopyGeo = (treeAssets && treeAssets.geometry) ? treeAssets.geometry : fallbackTreeGeo;
+  const treeCanopyMats = (treeAssets && Array.isArray(treeAssets.materials) && treeAssets.materials.length >= 4)
+    ? treeAssets.materials
+    : fallbackTreeMats;
+  if (treeCanopyGeo && treeCanopyGeo.userData) treeCanopyGeo.userData.isSharedAsset = true;
+  treeCanopyMats.forEach(m => { if (m && m.userData) m.userData.isSharedAsset = true; });
 
   let worldData = null;
   const loadedTiles = new Map();
   const loadedLandmarks = new Map();
   const loadedMicroblocks = new Map();
   const queuedIds = new Set();
+  const queuedHeroIds = new Set();
+  const loadingHeroIds = new Set();
   const tileQueue = [];
   const heroAssetQueue = [];
   const labelEntries = [];
@@ -674,9 +857,11 @@
   let activeHeroLoads = 0;
   let totalTreesRendered = 0;
   let seaLoaded = false;
+  let seaObj = null;
   let seaMaterial = null;
   let readyLandmarkCutouts = [];
   let readyMicroblockCutouts = [];
+  let activeLandmarkCategory = 'all';
 
   function classifyMeshLayer(name) {
     const s = (name || '').toUpperCase();
@@ -697,6 +882,12 @@
     if (elMb) elMb.textContent = `${loadedMicroblocks.size} / ${worldData ? worldData.microblocks.length : 22}`;
     const elTrees = document.getElementById('stat-trees');
     if (elTrees) elTrees.textContent = totalTreesRendered.toLocaleString('vi-VN');
+    const elVram = document.getElementById('stat-vram');
+    if (elVram && renderer && renderer.info && renderer.info.memory) {
+      const mem = renderer.info.memory;
+      const estMb = Math.round(loadedTiles.size * 12 + (mem.textures || 0) * 0.45 + (mem.geometries || 0) * 0.18);
+      elVram.textContent = `~${estMb} MB`;
+    }
     const mpProg = document.getElementById('minimap-progress');
     if (mpProg) mpProg.textContent = `${readyCount}/${total}`;
     if (minimapFabCount) minimapFabCount.textContent = `${readyCount}/${total}`;
@@ -724,6 +915,7 @@
         if (!count) return;
         const f = new Float32Array(buf);
         const buckets = [[], [], [], []];
+        let keptCount = 0;
         for (let i = 0; i < count; i++) {
           const b = i * 5;
           const tx = f[b];
@@ -732,6 +924,7 @@
             continue;
           }
           buckets[i & 3].push(tx, f[b + 1], tz, f[b + 3], f[b + 4]);
+          keptCount++;
         }
         const tGroup = new THREE.Group();
         const dummy = new THREE.Object3D();
@@ -754,8 +947,8 @@
         });
         groups.trees.add(tGroup);
         entry.treeGroup = tGroup;
-        entry.treeCount = count;
-        totalTreesRendered += count;
+        entry.treeCount = keptCount;
+        totalTreesRendered += keptCount;
         updateStatsUI();
       })
       .catch(() => {});
@@ -916,7 +1109,7 @@
     }
   }
 
-  function ingestGltfMeshes(gltfScene, entry, kind) {
+  function ingestGltfMeshes(gltfScene, entry, kind, meta) {
     const maxAniso = renderer.capabilities.getMaxAnisotropy ? Math.min(8, renderer.capabilities.getMaxAnisotropy()) : 4;
     const mode = kind === true ? 'landmark' : (kind === false ? 'tile' : (kind || 'tile'));
     const isLandmark = mode === 'landmark';
@@ -931,6 +1124,7 @@
       const nm = objName.toUpperCase();
       const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
       let targetGroup = groups.buildings;
+      if (meta) obj.userData.meta = meta;
 
       if (isLandmark) {
         targetGroup = groups.landmarks;
@@ -945,6 +1139,10 @@
         targetGroup = groups.microblocks;
         const isMbTerrain = nm.includes('TERRAIN');
         const isMbWater = nm.includes('WATER') || nm.includes('SEA');
+        if (isMbWater && (nm.includes('SONG_HAN') || nm.includes('HAN_RIVER') || nm.includes('HOA_XUAN') || nm.includes('CAM_LE') || nm.includes('SEA') || nm.includes('BAY'))) {
+          continue;
+        }
+        const isMbUrbanWall = nm.includes('URBAN') || nm.includes('LOWRISE') || nm.includes('SHOPHOUSE') || nm.includes('WALL');
         if (isMbTerrain) {
           depressSeaFloorVertices(obj);
         } else if (!isMbWater) {
@@ -955,6 +1153,9 @@
         mats.forEach(m => {
           if (!m) return;
           if (m.map) m.map.anisotropy = maxAniso;
+          if (isMbUrbanWall && !m.transparent) {
+            m.side = THREE.DoubleSide;
+          }
           if (isMbTerrain) {
             m.polygonOffset = true;
             m.polygonOffsetFactor = -1;
@@ -1018,12 +1219,29 @@
     }
   }
 
+  function makeTileMeta(tile) {
+    const polys = (tile.lowrise_polys || 0) + (tile.highrise_polys || 0);
+    return {
+      kind: 'tile',
+      id: tile.tile_id,
+      name: `Ô địa hình ${tile.tile_id}`,
+      sub: 'Lưới quy hoạch 10×10 km',
+      ver: 17,
+      desc: `Cao độ ${tile.elevation_m.min_y_m.toFixed(0)}–${tile.elevation_m.max_y_m.toFixed(0)} m · ${polys.toLocaleString('vi-VN')} khối công trình.`,
+      x: tile.center_x,
+      y: Math.max(15, tile.elevation_m.median_y_m || 15),
+      z: tile.center_z,
+      dist: 6800,
+    };
+  }
+
   function loadExtraGlbs(urls, entry) {
     if (!urls || !urls.length) return;
+    const meta = makeTileMeta(entry.tile);
     urls.forEach(url => {
       gltfLoader.load(url, gltf => {
         if (!loadedTiles.has(entry.tile.tile_id)) return;
-        ingestGltfMeshes(gltf.scene, entry, 'tile');
+        ingestGltfMeshes(gltf.scene, entry, 'tile', meta);
         shadowDirty = true;
       });
     });
@@ -1035,33 +1253,44 @@
       const tile = tileQueue.shift();
       if (!tile || loadedTiles.has(tile.tile_id)) continue;
       activeLoads++;
+      let settled = false;
+      const finishTile = () => {
+        if (settled) return false;
+        settled = true;
+        clearTimeout(tileTimer);
+        activeLoads = Math.max(0, activeLoads - 1);
+        queuedIds.delete(tile.tile_id);
+        pumpTileQueue();
+        return true;
+      };
+      const tileTimer = setTimeout(() => {
+        finishTile();
+      }, 25000);
       gltfLoader.load(
         tile.glb_url,
         gltf => {
+          if (settled) return;
           try {
-            if (loadedTiles.has(tile.tile_id)) return;
-            const entry = { tile, meshes: [], treeGroup: null, treeCount: 0 };
-            ingestGltfMeshes(gltf.scene, entry, 'tile');
-            loadedTiles.set(tile.tile_id, entry);
-            const extraUrls = Array.isArray(tile.extra_glb_urls)
-              ? tile.extra_glb_urls
-              : (tile.extra_glb_url ? [tile.extra_glb_url] : []);
-            loadExtraGlbs(extraUrls, entry);
-            loadTreesForTile(tile, entry);
-            updateMinimapHighlight();
-            updateStatsUI();
-            shadowDirty = true;
+            if (!loadedTiles.has(tile.tile_id)) {
+              const entry = { tile, meshes: [], treeGroup: null, treeCount: 0 };
+              ingestGltfMeshes(gltf.scene, entry, 'tile', makeTileMeta(tile));
+              loadedTiles.set(tile.tile_id, entry);
+              const extraUrls = Array.isArray(tile.extra_glb_urls)
+                ? tile.extra_glb_urls
+                : (tile.extra_glb_url ? [tile.extra_glb_url] : []);
+              loadExtraGlbs(extraUrls, entry);
+              loadTreesForTile(tile, entry);
+              updateMinimapHighlight();
+              updateStatsUI();
+              shadowDirty = true;
+            }
           } finally {
-            activeLoads = Math.max(0, activeLoads - 1);
-            queuedIds.delete(tile.tile_id);
-            pumpTileQueue();
+            finishTile();
           }
         },
         undefined,
         () => {
-          activeLoads = Math.max(0, activeLoads - 1);
-          queuedIds.delete(tile.tile_id);
-          pumpTileQueue();
+          finishTile();
         }
       );
     }
@@ -1087,6 +1316,18 @@
   function loadSeaSurface() {
     if (seaLoaded || !worldData) return;
     seaLoaded = true;
+    const G = getGraphics();
+    if (G && typeof G.createRealisticSeaMesh === 'function') {
+      seaObj = G.createRealisticSeaMesh();
+      const seaMesh = (seaObj && seaObj.mesh) ? seaObj.mesh : seaObj;
+      seaMaterial = (seaObj && seaObj.material) ? seaObj.material : (seaMesh && seaMesh.material);
+      if (seaMesh) {
+        seaMesh.receiveShadow = true;
+        seaMesh.castShadow = false;
+        groups.water.add(seaMesh);
+      }
+      return;
+    }
     const isNight = currentMinutes < 330 || currentMinutes > 1110;
     const isGolden = (currentMinutes >= 330 && currentMinutes <= 430) || (currentMinutes >= 1000 && currentMinutes <= 1110);
     const seaGeo = new THREE.PlaneGeometry(60000, 40000, 60, 40);
@@ -1109,99 +1350,279 @@
     groups.water.add(seaMesh);
   }
 
-  const landmarkSkirtMat = new THREE.MeshStandardMaterial({
-    color: 0x4f594d,
-    roughness: 0.94,
-    metalness: 0.0,
-  });
-
-  function attachFoundationSkirt(meshes, skirtH, lmId) {
-    if (!meshes || !meshes.length || !(skirtH > 0)) return;
-    const bb = new THREE.Box3();
-    for (let i = 0; i < meshes.length; i++) {
-      meshes[i].updateMatrixWorld(true);
-      bb.expandByObject(meshes[i]);
+  function disposeMeshSafe(mesh) {
+    if (!mesh) return;
+    if (mesh.parent) mesh.parent.remove(mesh);
+    if (mesh.geometry && !(mesh.geometry.userData && mesh.geometry.userData.isSharedAsset)) {
+      mesh.geometry.dispose();
     }
-    if (bb.isEmpty()) return;
-    const dx = Math.max(12, bb.max.x - bb.min.x);
-    const dz = Math.max(12, bb.max.z - bb.min.z);
-    const cx = (bb.min.x + bb.max.x) * 0.5;
-    const cz = (bb.min.z + bb.max.z) * 0.5;
-    const geo = new THREE.BoxGeometry(dx * 0.92, skirtH, dz * 0.92);
-    const skirt = new THREE.Mesh(geo, landmarkSkirtMat);
-    skirt.name = `LM_SKIRT_${lmId}`;
-    skirt.position.set(cx, bb.min.y + 0.8 - skirtH * 0.5, cz);
-    skirt.castShadow = true;
-    skirt.receiveShadow = true;
-    groups.landmarks.add(skirt);
-    meshes.push(skirt);
+    const isSharedPlinth = Boolean(mesh.userData && mesh.userData.isSharedPlinthMat);
+    const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    mats.forEach(m => {
+      if (!m || isSharedPlinth || (m.userData && m.userData.isSharedAsset) || treeCanopyMats.includes(m)) return;
+      nightGlowMats.delete(m);
+      const texKeys = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap', 'bumpMap', 'alphaMap'];
+      texKeys.forEach(k => {
+        if (m[k] && typeof m[k].dispose === 'function') m[k].dispose();
+      });
+      if (typeof m.dispose === 'function') m.dispose();
+    });
   }
+
+  function evictDistantMicroblocks() {
+    const maxKeep = deviceProfile.isMobile ? 5 : 12;
+    const minEvictDist = deviceProfile.isMobile ? 9000 : 16000;
+    while (loadedMicroblocks.size > maxKeep) {
+      let furthestId = null;
+      let furthestDist = -1;
+      loadedMicroblocks.forEach((entry, blockId) => {
+        const mb = entry.item;
+        if (!mb) return;
+        const d = Math.hypot(mb.center_x - camState.goalTarget.x, mb.center_z - camState.goalTarget.z);
+        if (d > furthestDist) {
+          furthestDist = d;
+          furthestId = blockId;
+        }
+      });
+      if (!furthestId || furthestDist <= minEvictDist) break;
+      const victim = loadedMicroblocks.get(furthestId);
+      if (victim && victim.meshes) {
+        victim.meshes.forEach(m => disposeMeshSafe(m));
+      }
+      loadedMicroblocks.delete(furthestId);
+      updateStatsUI();
+    }
+  }
+
+  function makeLandmarkMeta(lm) {
+    return {
+      kind: 'landmark',
+      id: lm.id,
+      name: lm.name,
+      sub: `Công trình 1:1 · ${lm.tile_id || 'Đà Nẵng'}`,
+      ver: getAssetVer(lm),
+      desc: lm.arch_spec_summary || '',
+      x: lm.x,
+      y: (lm.ground_y || 0) + 15,
+      z: lm.z,
+      dist: Math.max(650, Math.min(2600, ((lm.span_m && lm.span_m[0]) || 200) * 3.5)),
+    };
+  }
+
+  function makeMicroblockMeta(mb) {
+    return {
+      kind: 'microblock',
+      id: mb.block_id,
+      name: mb.title,
+      sub: `Tiểu khu LOD3 · ${mb.parent_tile_id || 'Đà Nẵng'}`,
+      ver: getAssetVer(mb),
+      desc: mb.description || '',
+      x: mb.center_x,
+      y: Math.max(10, mb.ground_y || 10),
+      z: mb.center_z,
+      dist: 1700,
+    };
+  }
+
+  function sortHeroQueue() {
+    heroAssetQueue.sort((a, b) => (a.boost - b.boost) || (a.rank - b.rank) || (a.dist - b.dist));
+  }
+
+  const heroFailCount = new Map();
 
   function pumpHeroAssetQueue() {
     const maxConc = deviceProfile.isMobile ? 2 : 3;
     while (activeHeroLoads < maxConc && heroAssetQueue.length > 0) {
       const job = heroAssetQueue.shift();
       if (!job) continue;
+      queuedHeroIds.delete(job.key);
       if (job.kind === 'landmark' && loadedLandmarks.has(job.item.id)) continue;
       if (job.kind === 'microblock' && loadedMicroblocks.has(job.item.block_id)) continue;
+      if (loadingHeroIds.has(job.key)) continue;
+      if ((heroFailCount.get(job.key) || 0) >= 2) continue;
+      loadingHeroIds.add(job.key);
       activeHeroLoads++;
+      let settled = false;
+      const finishHero = (failed) => {
+        if (settled) return false;
+        settled = true;
+        clearTimeout(heroTimer);
+        if (failed) {
+          heroFailCount.set(job.key, (heroFailCount.get(job.key) || 0) + 1);
+        } else {
+          heroFailCount.delete(job.key);
+        }
+        loadingHeroIds.delete(job.key);
+        activeHeroLoads = Math.max(0, activeHeroLoads - 1);
+        pumpHeroAssetQueue();
+        return true;
+      };
+      const heroTimer = setTimeout(() => {
+        finishHero(true);
+      }, 20000);
       gltfLoader.load(
         job.url,
         gltf => {
+          if (settled) return;
+          let ok = false;
           try {
             if (job.kind === 'landmark') {
               if (!loadedLandmarks.has(job.item.id)) {
                 gltf.scene.position.set(job.item.x, job.item.ground_y || 0, job.item.z);
-                const entry = { meshes: [] };
-                ingestGltfMeshes(gltf.scene, entry, 'landmark');
+                gltf.scene.rotation.y = THREE.MathUtils.degToRad(job.item.yaw_deg || 0);
+                const meta = makeLandmarkMeta(job.item);
+                const entry = { meshes: [], item: job.item };
+                ingestGltfMeshes(gltf.scene, entry, 'landmark', meta);
                 if (job.item.foundation_skirt_m > 0) {
-                  attachFoundationSkirt(entry.meshes, job.item.foundation_skirt_m, job.item.id);
+                  const G = getGraphics();
+                  if (G && typeof G.createStoneRetainingPlinth === 'function') {
+                    const plinth = G.createStoneRetainingPlinth(entry.meshes, job.item.foundation_skirt_m, job.item.id);
+                    if (plinth) {
+                      plinth.userData.meta = meta;
+                      plinth.userData.isSharedPlinthMat = true;
+                      groups.landmarks.add(plinth);
+                      entry.meshes.push(plinth);
+                    }
+                  }
                 }
                 loadedLandmarks.set(job.item.id, entry);
               }
             } else {
               if (!loadedMicroblocks.has(job.item.block_id)) {
-                const entry = { meshes: [] };
-                ingestGltfMeshes(gltf.scene, entry, 'microblock');
+                const meta = makeMicroblockMeta(job.item);
+                const entry = { meshes: [], item: job.item };
+                ingestGltfMeshes(gltf.scene, entry, 'microblock', meta);
                 loadedMicroblocks.set(job.item.block_id, entry);
+                evictDistantMicroblocks();
               }
             }
             updateStatsUI();
             shadowDirty = true;
+            ok = true;
           } finally {
-            activeHeroLoads = Math.max(0, activeHeroLoads - 1);
-            pumpHeroAssetQueue();
+            finishHero(!ok);
           }
         },
         undefined,
         () => {
-          activeHeroLoads = Math.max(0, activeHeroLoads - 1);
-          pumpHeroAssetQueue();
+          finishHero(true);
         }
       );
     }
   }
 
-  function loadAvailableHeroAssets() {
+  function scheduleHeroStreaming() {
     if (!worldData) return;
-    heroAssetQueue.length = 0;
-    const jobs = [];
+    const tx = camState.goalTarget.x;
+    const tz = camState.goalTarget.z;
+    const lmR1 = deviceProfile.isMobile ? 12000 : 28000;
+    const lmR2 = deviceProfile.isMobile ? 12000 : 18000;
+    const mbR = deviceProfile.isMobile ? 7000 : 12000;
+    let added = false;
+
     (worldData.landmarks || []).forEach(lm => {
-      if ((lm.status === 'ready' || lm.glb_ready) && !loadedLandmarks.has(lm.id)) {
-        const url = lm.glb_url || `./assets/${lm.glb_rel}`;
-        const d = Math.hypot(lm.x - camState.target.x, lm.z - camState.target.z);
-        jobs.push({ kind: 'landmark', item: lm, url, rank: 0, dist: d });
+      if (!(lm.status === 'ready' || lm.glb_ready)) return;
+      const key = `lm:${lm.id}`;
+      if (loadedLandmarks.has(lm.id) || queuedHeroIds.has(key) || loadingHeroIds.has(key)) return;
+      const d = Math.hypot(lm.x - tx, lm.z - tz);
+      const maxR = (lm.priority === 1) ? lmR1 : lmR2;
+      if (d <= maxR) {
+        queuedHeroIds.add(key);
+        heroAssetQueue.push({
+          key,
+          kind: 'landmark',
+          item: lm,
+          url: lm.glb_url || `./assets/${lm.glb_rel}`,
+          rank: lm.priority === 1 ? 0 : 1,
+          boost: 0,
+          dist: d,
+        });
+        added = true;
+      }
+    });
+
+    (worldData.microblocks || []).forEach(mb => {
+      if (!(mb.status === 'ready' || mb.glb_ready)) return;
+      const key = `mb:${mb.block_id}`;
+      if (loadedMicroblocks.has(mb.block_id) || queuedHeroIds.has(key) || loadingHeroIds.has(key)) return;
+      const d = Math.hypot(mb.center_x - tx, mb.center_z - tz);
+      if (d <= mbR) {
+        queuedHeroIds.add(key);
+        heroAssetQueue.push({
+          key,
+          kind: 'microblock',
+          item: mb,
+          url: mb.glb_url || `./assets/microblocks/${mb.block_id}.glb`,
+          rank: 2,
+          boost: 0,
+          dist: d,
+        });
+        added = true;
+      }
+    });
+
+    evictDistantMicroblocks();
+    if (added) {
+      sortHeroQueue();
+    }
+    pumpHeroAssetQueue();
+  }
+
+  function prioritizeHeroNear(x, z) {
+    if (!worldData) return;
+    const nearR = 3200;
+    let changed = false;
+    (worldData.landmarks || []).forEach(lm => {
+      if (!(lm.status === 'ready' || lm.glb_ready) || loadedLandmarks.has(lm.id)) return;
+      const d = Math.hypot(lm.x - x, lm.z - z);
+      if (d <= nearR) {
+        const key = `lm:${lm.id}`;
+        const existing = heroAssetQueue.find(j => j.key === key);
+        if (existing) {
+          existing.boost = -100000;
+          existing.dist = d;
+          changed = true;
+        } else if (!loadingHeroIds.has(key)) {
+          queuedHeroIds.add(key);
+          heroAssetQueue.unshift({
+            key,
+            kind: 'landmark',
+            item: lm,
+            url: lm.glb_url || `./assets/${lm.glb_rel}`,
+            rank: 0,
+            boost: -100000,
+            dist: d,
+          });
+          changed = true;
+        }
       }
     });
     (worldData.microblocks || []).forEach(mb => {
-      if ((mb.status === 'ready' || mb.glb_ready) && !loadedMicroblocks.has(mb.block_id)) {
-        const url = mb.glb_url || `./assets/microblocks/${mb.block_id}.glb`;
-        const d = Math.hypot(mb.center_x - camState.target.x, mb.center_z - camState.target.z);
-        jobs.push({ kind: 'microblock', item: mb, url, rank: 1, dist: d });
+      if (!(mb.status === 'ready' || mb.glb_ready) || loadedMicroblocks.has(mb.block_id)) return;
+      const d = Math.hypot(mb.center_x - x, mb.center_z - z);
+      if (d <= nearR) {
+        const key = `mb:${mb.block_id}`;
+        const existing = heroAssetQueue.find(j => j.key === key);
+        if (existing) {
+          existing.boost = -50000;
+          existing.dist = d;
+          changed = true;
+        } else if (!loadingHeroIds.has(key)) {
+          queuedHeroIds.add(key);
+          heroAssetQueue.unshift({
+            key,
+            kind: 'microblock',
+            item: mb,
+            url: mb.glb_url || `./assets/microblocks/${mb.block_id}.glb`,
+            rank: 2,
+            boost: -50000,
+            dist: d,
+          });
+          changed = true;
+        }
       }
     });
-    jobs.sort((a, b) => (a.rank - b.rank) || (a.dist - b.dist));
-    jobs.forEach(j => heroAssetQueue.push(j));
+    if (changed) sortHeroQueue();
     pumpHeroAssetQueue();
   }
 
@@ -1349,13 +1770,20 @@
     const lmList = document.getElementById('landmarks-list');
     if (lmList) {
       lmList.innerHTML = '';
-      (worldData.landmarks || []).filter(l => !q || l.name.toLowerCase().includes(q) || l.tile_id.toLowerCase().includes(q)).forEach(l => {
+      (worldData.landmarks || []).filter(l => {
+        const matchText = !q || l.name.toLowerCase().includes(q) || l.tile_id.toLowerCase().includes(q);
+        const matchCat = activeLandmarkCategory === 'all' || l.category === activeLandmarkCategory;
+        return matchText && matchCat;
+      }).forEach(l => {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'item-btn';
-        const st = (l.status === 'ready' || l.glb_ready) ? '<span class="badge ready">1:1 GLB</span>' : `<span class="badge pending">${l.tile_id}</span>`;
-        btn.innerHTML = `<span>${l.name}</span>${st}`;
-        btn.addEventListener('click', () => flyTo(l.x, l.z, 1400, l.ground_y + 20));
+        const ver = getAssetVer(l);
+        const st = (l.status === 'ready' || l.glb_ready)
+          ? `<span class="badge ver">v${ver}</span><span class="badge ready">1:1 GLB</span>`
+          : `<span class="badge ver">v${ver}</span><span class="badge pending">${l.tile_id}</span>`;
+        btn.innerHTML = `<span class="item-btn-label">${l.name}</span><span class="item-badges">${st}</span>`;
+        btn.addEventListener('click', () => flyTo(l.x, l.z, 1400, (l.ground_y || 0) + 20));
         lmList.appendChild(btn);
       });
     }
@@ -1367,9 +1795,12 @@
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'item-btn';
-        const st = (m.status === 'ready' || m.glb_ready) ? '<span class="badge ready">1:1 GLB</span>' : `<span class="badge pending">${m.parent_tile_id}</span>`;
-        btn.innerHTML = `<span>${m.title}</span>${st}`;
-        btn.addEventListener('click', () => flyTo(m.center_x, m.center_z, 1800, Math.max(10, m.ground_y)));
+        const ver = getAssetVer(m);
+        const st = (m.status === 'ready' || m.glb_ready)
+          ? `<span class="badge ver">v${ver}</span><span class="badge ready">1:1 GLB</span>`
+          : `<span class="badge ver">v${ver}</span><span class="badge pending">${m.parent_tile_id}</span>`;
+        btn.innerHTML = `<span class="item-btn-label">${m.title}</span><span class="item-badges">${st}</span>`;
+        btn.addEventListener('click', () => flyTo(m.center_x, m.center_z, 1800, Math.max(10, m.ground_y || 10)));
         mbList.appendChild(btn);
       });
     }
@@ -1381,7 +1812,7 @@
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'item-btn';
-        btn.innerHTML = `<span>${t.tile_id} (${t.elevation_m.min_y_m.toFixed(0)}..${t.elevation_m.max_y_m.toFixed(0)} m)</span><span class="badge ready">${t.trees_count} cây</span>`;
+        btn.innerHTML = `<span class="item-btn-label">${t.tile_id} (${t.elevation_m.min_y_m.toFixed(0)}..${t.elevation_m.max_y_m.toFixed(0)} m)</span><span class="badge ready">${t.trees_count} cây</span>`;
         btn.addEventListener('click', () => flyTo(t.center_x, t.center_z, 8500, Math.max(20, t.elevation_m.median_y_m)));
         tList.appendChild(btn);
       });
@@ -1391,16 +1822,17 @@
   function setupSearch() {
     const input = document.getElementById('search-input');
     const results = document.getElementById('search-results');
+    const searchWrap = document.getElementById('search-wrap');
     if (!input || !results) return;
     input.addEventListener('input', () => {
       const q = input.value.trim().toLowerCase();
       if (!q || !worldData) { results.hidden = true; return; }
       const matches = [];
       (worldData.landmarks || []).forEach(l => {
-        if (l.name.toLowerCase().includes(q)) matches.push({ label: l.name, sub: `Địa danh · ${l.tile_id}`, fn: () => flyTo(l.x, l.z, 1400, l.ground_y + 20) });
+        if (l.name.toLowerCase().includes(q)) matches.push({ label: l.name, sub: `Địa danh · v${getAssetVer(l)}`, fn: () => flyTo(l.x, l.z, 1400, (l.ground_y || 0) + 20) });
       });
       (worldData.microblocks || []).forEach(m => {
-        if (m.title.toLowerCase().includes(q)) matches.push({ label: m.title, sub: `Tiểu khu · ${m.parent_tile_id}`, fn: () => flyTo(m.center_x, m.center_z, 1800, Math.max(10, m.ground_y)) });
+        if (m.title.toLowerCase().includes(q)) matches.push({ label: m.title, sub: `Tiểu khu · v${getAssetVer(m)}`, fn: () => flyTo(m.center_x, m.center_z, 1800, Math.max(10, m.ground_y || 10)) });
       });
       (worldData.tiles || []).forEach(t => {
         if (t.tile_id.toLowerCase().includes(q)) matches.push({ label: t.tile_id, sub: `Ô 10×10 km (${t.elevation_m.max_y_m.toFixed(0)} m)`, fn: () => flyTo(t.center_x, t.center_z, 8500, Math.max(20, t.elevation_m.median_y_m)) });
@@ -1412,7 +1844,12 @@
         b.type = 'button';
         b.className = 'search-item';
         b.innerHTML = `<strong>${m.label}</strong><small>${m.sub}</small>`;
-        b.addEventListener('click', () => { m.fn(); results.hidden = true; input.blur(); });
+        b.addEventListener('click', () => {
+          m.fn();
+          results.hidden = true;
+          searchWrap?.classList.remove('mobile-open');
+          input.blur();
+        });
         results.appendChild(b);
       });
       results.hidden = false;
@@ -1421,6 +1858,104 @@
       if (!e.target.closest('#search-wrap')) results.hidden = true;
     });
   }
+
+  // ==================== INSPECT CARD & GUIDED TOUR ====================
+  const inspectCard = document.getElementById('inspect-card');
+  const inspectTitle = document.getElementById('inspect-title');
+  const inspectSub = document.getElementById('inspect-sub');
+  const inspectVerBadge = document.getElementById('inspect-ver-badge');
+  const inspectDesc = document.getElementById('inspect-desc');
+  const inspectCoords = document.getElementById('inspect-coords');
+  let activeInspectTarget = null;
+
+  function hideInspectCard() {
+    if (inspectCard) inspectCard.hidden = true;
+    activeInspectTarget = null;
+  }
+
+  function showInspectCard(point, meta) {
+    if (!inspectCard || !point) return;
+    const ll = worldToLatLon(point.x, point.z);
+    if (meta) {
+      if (inspectTitle) inspectTitle.textContent = meta.name || 'Công trình Đà Nẵng';
+      if (inspectSub) inspectSub.textContent = meta.sub || 'Bản sao số 3D';
+      if (inspectVerBadge) {
+        inspectVerBadge.textContent = `v${meta.ver || 17}`;
+        inspectVerBadge.hidden = false;
+      }
+      if (inspectDesc) {
+        inspectDesc.textContent = meta.desc || '';
+        inspectDesc.hidden = !meta.desc;
+      }
+    } else {
+      if (inspectTitle) inspectTitle.textContent = 'Điểm địa hình Đà Nẵng';
+      if (inspectSub) inspectSub.textContent = 'Bản sao số 3D · 2.400 km²';
+      if (inspectVerBadge) inspectVerBadge.hidden = true;
+      if (inspectDesc) inspectDesc.hidden = true;
+    }
+    if (inspectCoords) {
+      inspectCoords.textContent = `${ll.lat.toFixed(4)}°N, ${ll.lon.toFixed(4)}°E · Cao độ ${point.y.toFixed(1)} m`;
+    }
+    activeInspectTarget = { point: point.clone(), meta: meta || null };
+    inspectCard.hidden = false;
+  }
+
+  function handleSingleCanvasClick(cx, cy) {
+    const hit = pickWorldPoint(cx, cy);
+    if (!hit) {
+      hideInspectCard();
+      return;
+    }
+    const meta = (hit.mesh && hit.mesh.userData && hit.mesh.userData.meta) ? hit.mesh.userData.meta : null;
+    showInspectCard(hit.point, meta);
+  }
+
+  let tourActive = false;
+  let tourIndex = 0;
+  let tourElapsed = 0;
+  const tourBtn = document.getElementById('tour-btn');
+  const tourStatusPill = document.getElementById('tour-status-pill');
+  const tourStatusText = document.getElementById('tour-status-text');
+
+  function updateTourBanner(preset, idx, total) {
+    if (tourStatusText && preset) {
+      tourStatusText.textContent = `Tham quan (${idx + 1}/${total}): ${preset.label}`;
+    }
+  }
+
+  function startTour() {
+    const presets = worldData && Array.isArray(worldData.camera_presets) ? worldData.camera_presets : [];
+    if (!presets.length) return;
+    tourActive = true;
+    tourIndex = 0;
+    tourElapsed = 0;
+    tourBtn?.classList.add('active');
+    if (tourStatusPill) tourStatusPill.hidden = false;
+    const p = presets[tourIndex];
+    updateTourBanner(p, tourIndex, presets.length);
+    flyTo(p.x, p.z, p.dist, p.y, p.pitch, p.yaw);
+  }
+
+  function stopTour() {
+    if (!tourActive) return;
+    tourActive = false;
+    tourBtn?.classList.remove('active');
+    if (tourStatusPill) tourStatusPill.hidden = true;
+  }
+
+  function toggleTour() {
+    if (tourActive) stopTour();
+    else startTour();
+  }
+
+  function setStudioPanelOpen(open) {
+    if (!controlPanel) return;
+    controlPanel.classList.toggle('collapsed', !open);
+    document.body.classList.toggle('panel-open', Boolean(open));
+    togglePanelBtn?.classList.toggle('active', Boolean(open));
+  }
+
+  const flypadInput = { x: 0, y: 0, v: 0 };
 
   function alignNorth() {
     cancelFlyAnim();
@@ -1448,9 +1983,11 @@
 
   // ==================== 8. EVENT BINDINGS & ANIMATION LOOP ====================
   function bindUI() {
-    togglePanelBtn?.addEventListener('click', () => controlPanel?.classList.toggle('collapsed'));
-    document.getElementById('panel-close-mobile')?.addEventListener('click', () => controlPanel?.classList.add('collapsed'));
-    document.getElementById('reset-cam-btn')?.addEventListener('click', () => flyToPreset('overview'));
+    togglePanelBtn?.addEventListener('click', () => setStudioPanelOpen(controlPanel?.classList.contains('collapsed')));
+    document.getElementById('panel-close-mobile')?.addEventListener('click', () => setStudioPanelOpen(false));
+    document.getElementById('reset-cam-btn')?.addEventListener('click', () => { stopTour(); flyToPreset('overview'); });
+    tourBtn?.addEventListener('click', toggleTour);
+    document.getElementById('tour-stop-btn')?.addEventListener('click', stopTour);
     document.getElementById('compass-btn')?.addEventListener('click', alignNorth);
     document.getElementById('tilt-toggle-btn')?.addEventListener('click', toggleTilt2D3D);
     document.getElementById('photo-btn')?.addEventListener('click', captureScreenshot);
@@ -1464,6 +2001,63 @@
       document.body.classList.remove('cinema-mode');
       const exitBtn = document.getElementById('exit-cinema-btn');
       if (exitBtn) exitBtn.hidden = true;
+    });
+
+    // Mobile search open/close
+    const searchWrap = document.getElementById('search-wrap');
+    const searchInput = document.getElementById('search-input');
+    document.getElementById('mobile-search-btn')?.addEventListener('click', () => {
+      searchWrap?.classList.add('mobile-open');
+      setTimeout(() => searchInput?.focus(), 30);
+    });
+    document.getElementById('search-close-btn')?.addEventListener('click', () => {
+      searchWrap?.classList.remove('mobile-open');
+      const sr = document.getElementById('search-results');
+      if (sr) sr.hidden = true;
+      searchInput?.blur();
+    });
+
+    // Mobile sheet drag handle
+    const sheetHandle = document.getElementById('sheet-drag-handle');
+    if (sheetHandle && controlPanel) {
+      let handleDownY = 0;
+      let handleDownAt = 0;
+      let handleActive = false;
+      sheetHandle.addEventListener('pointerdown', e => {
+        handleActive = true;
+        handleDownY = e.clientY;
+        handleDownAt = performance.now();
+        sheetHandle.setPointerCapture?.(e.pointerId);
+      });
+      sheetHandle.addEventListener('pointerup', e => {
+        if (!handleActive) return;
+        handleActive = false;
+        const dy = e.clientY - handleDownY;
+        const dtMs = performance.now() - handleDownAt;
+        if (dy > 42 || (Math.abs(dy) < 10 && dtMs < 260)) {
+          setStudioPanelOpen(false);
+        }
+      });
+      sheetHandle.addEventListener('pointercancel', () => { handleActive = false; });
+    }
+
+    // Inspect Card buttons
+    document.getElementById('inspect-close-btn')?.addEventListener('click', hideInspectCard);
+    document.getElementById('inspect-fly-btn')?.addEventListener('click', () => {
+      if (!activeInspectTarget) return;
+      const { point, meta } = activeInspectTarget;
+      if (meta && typeof meta.x === 'number') {
+        flyTo(meta.x, meta.z, meta.dist || 1400, meta.y || point.y);
+      } else {
+        flyTo(point.x, point.z, Math.max(420, Math.min(2400, camState.dist * 0.45)), point.y);
+      }
+    });
+    document.getElementById('inspect-measure-btn')?.addEventListener('click', () => {
+      if (!activeInspectTarget) return;
+      const pt = activeInspectTarget.point.clone();
+      if (!measureActive) toggleMeasureMode();
+      clearMeasure();
+      addMeasurePoint(pt);
     });
 
     const navModeBtn = document.getElementById('nav-mode-btn');
@@ -1500,7 +2094,7 @@
     });
 
     document.querySelectorAll('.dock-jump-btn').forEach(btn => {
-      btn.addEventListener('click', () => flyToPreset(btn.dataset.preset));
+      btn.addEventListener('click', () => { stopTour(); flyToPreset(btn.dataset.preset); });
     });
 
     const timeSlider = document.getElementById('time-slider');
@@ -1509,31 +2103,75 @@
     const fogVal = document.getElementById('fog-val');
     const nightSlider = document.getElementById('night-slider');
     const nightVal = document.getElementById('night-val');
+    const timelapseBtn = document.getElementById('timelapse-btn');
+    const dampingSlider = document.getElementById('damping-slider');
+    const dampingVal = document.getElementById('damping-val');
+    const exposureSlider = document.getElementById('exposure-slider');
+    const exposureVal = document.getElementById('exposure-val');
 
-    function applyMood(mins, fog, night) {
-      currentMinutes = mins;
-      currentFogPct = fog;
-      currentNightFactor = night / 100;
-      if (timeSlider) timeSlider.value = mins;
-      if (timeValue) timeValue.textContent = `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`;
+    function syncTimeDisplay(mins, fog, night) {
+      const m = ((Math.round(mins) % 1440) + 1440) % 1440;
+      if (timeSlider) timeSlider.value = m;
+      if (timeValue) timeValue.textContent = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
       if (fogSlider) fogSlider.value = fog;
       if (fogVal) fogVal.textContent = `${fog}%`;
       if (nightSlider) nightSlider.value = night;
       if (nightVal) nightVal.textContent = `${night}%`;
-      updateAtmosphere();
+    }
+
+    function applyMood(mins, fog, night, forceEnv) {
+      currentMinutes = ((mins % 1440) + 1440) % 1440;
+      currentFogPct = fog;
+      currentNightFactor = night / 100;
+      syncTimeDisplay(currentMinutes, fog, night);
+      updateAtmosphere(Boolean(forceEnv));
     }
 
     document.querySelectorAll('.dock-mood-btn, .preset-btn').forEach(btn => {
       btn.addEventListener('click', () => {
-        document.querySelectorAll('.dock-mood-btn, .preset-btn').forEach(x => x.classList.remove('active'));
-        btn.classList.add('active');
-        applyMood(Number(btn.dataset.minutes), Number(btn.dataset.fog), Number(btn.dataset.night));
+        const mins = Number(btn.dataset.minutes);
+        const fog = Number(btn.dataset.fog);
+        const night = Number(btn.dataset.night);
+        manualNightOverride = false;
+        document.querySelectorAll('.dock-mood-btn, .preset-btn').forEach(x => {
+          x.classList.toggle('active', Number(x.dataset.minutes) === mins && Number(x.dataset.night) === night);
+        });
+        applyMood(mins, fog, night, true);
       });
     });
 
-    timeSlider?.addEventListener('input', () => applyMood(Number(timeSlider.value), Number(fogSlider?.value || 12), Number(nightSlider?.value || 0)));
-    fogSlider?.addEventListener('input', () => applyMood(Number(timeSlider?.value || 600), Number(fogSlider.value), Number(nightSlider?.value || 0)));
-    nightSlider?.addEventListener('input', () => applyMood(Number(timeSlider?.value || 600), Number(fogSlider?.value || 12), Number(nightSlider.value)));
+    timeSlider?.addEventListener('input', () => {
+      applyMood(Number(timeSlider.value), Number(fogSlider?.value || 12), Number(nightSlider?.value || 0), false);
+    });
+    fogSlider?.addEventListener('input', () => {
+      applyMood(Number(timeSlider?.value || 600), Number(fogSlider.value), Number(nightSlider?.value || 0), false);
+    });
+    nightSlider?.addEventListener('input', () => {
+      manualNightOverride = true;
+      applyMood(Number(timeSlider?.value || 600), Number(fogSlider?.value || 12), Number(nightSlider.value), false);
+    });
+
+    timelapseBtn?.addEventListener('click', () => {
+      timelapseActive = !timelapseActive;
+      if (timelapseActive) manualNightOverride = false;
+      timelapseBtn.classList.toggle('active', timelapseActive);
+      timelapseBtn.textContent = timelapseActive ? '⏸ Dừng tua' : '▶ Tua ngày đêm';
+    });
+
+    dampingSlider?.addEventListener('input', () => {
+      const val = Number(dampingSlider.value);
+      const norm = Math.max(0, Math.min(1, (val - 20) / 80));
+      camState.dampingRate = 4.5 + norm * 11.54;
+      camState.damping = 0.06 + norm * 0.16;
+      if (dampingVal) dampingVal.textContent = val < 45 ? 'Mượt êm' : val <= 80 ? 'Chuẩn' : 'Nhạy';
+    });
+
+    exposureSlider?.addEventListener('input', () => {
+      const val = Number(exposureSlider.value);
+      manualExposure = val;
+      renderer.toneMappingExposure = val;
+      if (exposureVal) exposureVal.textContent = val.toFixed(2);
+    });
 
     document.querySelectorAll('input[data-layer]').forEach(cb => {
       cb.addEventListener('change', () => {
@@ -1543,17 +2181,130 @@
       });
     });
 
+    // Quality tier 2-way sync (#quality-popover <-> #quality-tier-select) & shadow resolution
     const perfBtn = document.getElementById('perf-pill-btn');
     const perfPop = document.getElementById('quality-popover');
-    perfBtn?.addEventListener('click', () => { if (perfPop) perfPop.hidden = !perfPop.hidden; });
+    const qualitySelect = document.getElementById('quality-tier-select');
+    const adaptiveDprCb = document.getElementById('toggle-adaptive-dpr');
+    const tierShortNames = { auto: 'Tự động', ultra: 'Ultra', balanced: 'Cân bằng', mobile: 'Mượt' };
+
+    function applyQualityTier(tier) {
+      qualityState.tier = tier || 'auto';
+      document.querySelectorAll('.q-opt').forEach(o => o.classList.toggle('active', o.dataset.tier === qualityState.tier));
+      if (qualitySelect && qualitySelect.value !== qualityState.tier) qualitySelect.value = qualityState.tier;
+      if (qualityPillLabel) qualityPillLabel.textContent = tierShortNames[qualityState.tier] || qualityState.tier;
+
+      const maxTex = (renderer.capabilities && renderer.capabilities.maxTextureSize) || 2048;
+      const targetShadow = (qualityState.tier === 'ultra' && maxTex >= 4096) ? 4096 : (deviceProfile.isMobile ? 1024 : 2048);
+      if (sunLight.shadow.mapSize.x !== targetShadow) {
+        sunLight.shadow.mapSize.set(targetShadow, targetShadow);
+        if (sunLight.shadow.map) {
+          sunLight.shadow.map.dispose();
+          sunLight.shadow.map = null;
+        }
+        shadowDirty = true;
+      }
+      if (shadowResLabel) shadowResLabel.textContent = `Bóng đổ thực ${targetShadow}px`;
+      setRendererDprIfNeeded(getTargetBaseDpr(), true);
+    }
+
+    perfBtn?.addEventListener('click', e => {
+      e.stopPropagation();
+      if (perfPop) perfPop.hidden = !perfPop.hidden;
+    });
     document.querySelectorAll('.q-opt').forEach(opt => {
       opt.addEventListener('click', () => {
-        document.querySelectorAll('.q-opt').forEach(o => o.classList.remove('active'));
-        opt.classList.add('active');
-        qualityState.tier = opt.dataset.tier;
-        if (qualityPillLabel) qualityPillLabel.textContent = opt.querySelector('strong')?.textContent || qualityState.tier;
-        setRendererDprIfNeeded(getTargetBaseDpr(), true);
+        applyQualityTier(opt.dataset.tier);
         if (perfPop) perfPop.hidden = true;
+      });
+    });
+    qualitySelect?.addEventListener('change', () => applyQualityTier(qualitySelect.value));
+    adaptiveDprCb?.addEventListener('change', () => {
+      qualityState.adaptiveDpr = Boolean(adaptiveDprCb.checked);
+      setRendererDprIfNeeded(getTargetBaseDpr(), true);
+    });
+    document.addEventListener('click', e => {
+      if (perfPop && !perfPop.hidden && !e.target.closest('.quality-pill-wrap')) {
+        perfPop.hidden = true;
+      }
+    });
+
+    // Virtual Flypad (Joystick 2D + Vertical buttons)
+    const flypadBtn = document.getElementById('flypad-toggle-btn');
+    const virtualFlypad = document.getElementById('virtual-flypad');
+    const joyZone = document.getElementById('joy-move-zone');
+    const joyKnob = document.getElementById('joy-move-knob');
+    const joyUpBtn = document.getElementById('joy-up-btn');
+    const joyDownBtn = document.getElementById('joy-down-btn');
+
+    flypadBtn?.addEventListener('click', () => {
+      if (!virtualFlypad) return;
+      const nextOpen = virtualFlypad.hidden;
+      virtualFlypad.hidden = !nextOpen;
+      flypadBtn.classList.toggle('active', nextOpen);
+      document.body.classList.toggle('flypad-open', nextOpen);
+    });
+
+    if (joyZone && joyKnob) {
+      let joyActiveId = null;
+      const maxR = 34;
+      const updateJoy = (clientX, clientY) => {
+        const rect = joyZone.getBoundingClientRect();
+        const cx = rect.left + rect.width * 0.5;
+        const cy = rect.top + rect.height * 0.5;
+        let dx = clientX - cx;
+        let dy = clientY - cy;
+        const dist = Math.hypot(dx, dy);
+        if (dist > maxR) {
+          dx = (dx / dist) * maxR;
+          dy = (dy / dist) * maxR;
+        }
+        joyKnob.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
+        flypadInput.x = dx / maxR;
+        flypadInput.y = dy / maxR;
+        noteUserInput();
+      };
+      const resetJoy = () => {
+        joyActiveId = null;
+        joyKnob.style.transform = 'translate3d(0px, 0px, 0)';
+        flypadInput.x = 0;
+        flypadInput.y = 0;
+      };
+      joyZone.addEventListener('pointerdown', e => {
+        e.stopPropagation();
+        joyActiveId = e.pointerId;
+        joyZone.setPointerCapture?.(e.pointerId);
+        updateJoy(e.clientX, e.clientY);
+      });
+      joyZone.addEventListener('pointermove', e => {
+        if (joyActiveId !== e.pointerId) return;
+        updateJoy(e.clientX, e.clientY);
+      });
+      joyZone.addEventListener('pointerup', e => { if (joyActiveId === e.pointerId) resetJoy(); });
+      joyZone.addEventListener('pointercancel', resetJoy);
+    }
+
+    const bindVertBtn = (btn, dir) => {
+      if (!btn) return;
+      btn.addEventListener('pointerdown', e => { e.stopPropagation(); flypadInput.v = dir; noteUserInput(); });
+      btn.addEventListener('pointerup', () => { if (flypadInput.v === dir) flypadInput.v = 0; });
+      btn.addEventListener('pointercancel', () => { if (flypadInput.v === dir) flypadInput.v = 0; });
+      btn.addEventListener('pointerleave', () => { if (flypadInput.v === dir) flypadInput.v = 0; });
+    };
+    bindVertBtn(joyUpBtn, 1);
+    bindVertBtn(joyDownBtn, -1);
+
+    // Category filter chips
+    document.querySelectorAll('#landmark-category-chips .cat-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        document.querySelectorAll('#landmark-category-chips .cat-chip').forEach(c => {
+          c.classList.remove('active');
+          c.setAttribute('aria-selected', 'false');
+        });
+        chip.classList.add('active');
+        chip.setAttribute('aria-selected', 'true');
+        activeLandmarkCategory = chip.dataset.cat || 'all';
+        buildPlacesLists(document.getElementById('places-filter-input')?.value || '');
       });
     });
 
@@ -1567,10 +2318,52 @@
   let lastStreamCheck = 0;
   let lastCoordsText = '';
 
+  function computeAutoNightForMinutes(mins) {
+    if (mins >= 1050 && mins <= 1140) return ((mins - 1050) / 90) * 95;
+    if (mins > 1140 || mins < 285) return 95;
+    if (mins >= 285 && mins <= 375) return (1 - (mins - 285) / 90) * 95;
+    return 0;
+  }
+
   function animate(now) {
     requestAnimationFrame(animate);
     const dt = Math.min(0.08, (now - lastFrameAt) / 1000);
     lastFrameAt = now;
+    const elapsedSec = now * 0.001;
+
+    // Timelapse auto-advance
+    if (timelapseActive) {
+      currentMinutes = (currentMinutes + 42 * dt) % 1440;
+      if (!manualNightOverride) {
+        currentNightFactor = computeAutoNightForMinutes(currentMinutes) / 100;
+      }
+      const ts = document.getElementById('time-slider');
+      const tv = document.getElementById('time-value');
+      const ns = document.getElementById('night-slider');
+      const nv = document.getElementById('night-val');
+      const mRound = Math.floor(currentMinutes) % 1440;
+      const nPct = Math.round(currentNightFactor * 100);
+      if (ts) ts.value = mRound;
+      if (tv) tv.textContent = `${String(Math.floor(mRound / 60)).padStart(2, '0')}:${String(mRound % 60).padStart(2, '0')}`;
+      if (ns) ns.value = nPct;
+      if (nv) nv.textContent = `${nPct}%`;
+      updateAtmosphere(false);
+    }
+
+    // Guided Tour advance
+    if (tourActive && worldData && Array.isArray(worldData.camera_presets) && worldData.camera_presets.length) {
+      if (!camState.flyAnim) {
+        tourElapsed += dt;
+        if (tourElapsed >= 4.4) {
+          tourElapsed = 0;
+          const presets = worldData.camera_presets;
+          tourIndex = (tourIndex + 1) % presets.length;
+          const p = presets[tourIndex];
+          updateTourBanner(p, tourIndex, presets.length);
+          flyTo(p.x, p.z, p.dist, p.y, p.pitch, p.yaw);
+        }
+      }
+    }
 
     // Fly animation
     let isMoving = isPointerDragging;
@@ -1590,7 +2383,7 @@
       isMoving = true;
       if (u >= 1) camState.flyAnim = null;
     } else {
-      // WASD movement
+      // WASD + Virtual Flypad movement
       const speed = Math.max(20, camState.dist * 0.65) * dt;
       const fx = -Math.sin(camState.yaw);
       const fz = -Math.cos(camState.yaw);
@@ -1600,9 +2393,18 @@
       if (pressedKeys.has('s') || pressedKeys.has('arrowdown')) { camState.goalTarget.x -= fx * speed; camState.goalTarget.z -= fz * speed; noteUserInput(); }
       if (pressedKeys.has('a') || pressedKeys.has('arrowleft')) { camState.goalTarget.x -= rx * speed; camState.goalTarget.z -= rz * speed; noteUserInput(); }
       if (pressedKeys.has('d') || pressedKeys.has('arrowright')) { camState.goalTarget.x += rx * speed; camState.goalTarget.z += rz * speed; noteUserInput(); }
+      if (Math.abs(flypadInput.x) > 0.04 || Math.abs(flypadInput.y) > 0.04) {
+        camState.goalTarget.x += (rx * flypadInput.x - fx * flypadInput.y) * speed * 1.15;
+        camState.goalTarget.z += (rz * flypadInput.x - fz * flypadInput.y) * speed * 1.15;
+        noteUserInput();
+      }
+      if (flypadInput.v !== 0) {
+        camState.goalDist = Math.max(70, Math.min(58000, camState.goalDist * (1 - flypadInput.v * dt * 0.85)));
+        noteUserInput();
+      }
       clampTargetBounds(camState.goalTarget);
 
-      const dF = 1 - Math.exp(-12 * dt);
+      const dF = 1 - Math.exp(-camState.dampingRate * dt);
       camState.target.lerp(camState.goalTarget, dF);
       camState.dist += (camState.goalDist - camState.dist) * dF;
       camState.yaw += (camState.goalYaw - camState.yaw) * dF;
@@ -1613,8 +2415,16 @@
     }
 
     const interactingNow = isPointerDragging || (now - lastInputAt < 220);
+    document.body.classList.toggle('is-interacting', interactingNow);
     const baseDpr = getTargetBaseDpr();
     setRendererDprIfNeeded(interactingNow ? getInteractiveDpr(baseDpr) : baseDpr, false);
+
+    if (skyObj && typeof skyObj.update === 'function') {
+      skyObj.update(currentSunDir, currentMoodState, elapsedSec);
+    }
+    if (seaObj && typeof seaObj.update === 'function' && layerVisible.water) {
+      seaObj.update(elapsedSec, currentSunDir, currentMoodState, camera.position);
+    }
 
     applyCameraTransform(isMoving);
     updateLandmarkLabels();
@@ -1623,6 +2433,7 @@
     if (now - lastStreamCheck > 420) {
       lastStreamCheck = now;
       scheduleTileStreaming();
+      scheduleHeroStreaming();
       const ll = worldToLatLon(camState.target.x, camState.target.z);
       const kmStr = camState.dist >= 1000 ? `${(camState.dist / 1000).toFixed(1)} km` : `${Math.round(camState.dist)} m`;
       const txt = `${ll.lat.toFixed(3)}°N, ${ll.lon.toFixed(3)}°E · ${kmStr}`;
@@ -1637,7 +2448,7 @@
     if (now - fpsLastCheck >= 600) {
       const fps = Math.round((fpsCounter * 1000) / (now - fpsLastCheck));
       if (fpsBadge) fpsBadge.textContent = `${fps} FPS`;
-      if (perfDot) perfDot.className = `perf-dot ${fps >= 45 ? 'good' : fps >= 25 ? 'warn' : 'bad'}`;
+      if (perfDot) perfDot.className = `perf-dot ${fps >= 45 ? 'good' : fps >= 25 ? 'mid' : 'low'}`;
       const elCalls = document.getElementById('stat-calls');
       if (elCalls) elCalls.textContent = String(renderer.info.render.calls);
       const elTris = document.getElementById('stat-tris');
@@ -1657,7 +2468,7 @@
 
   // Khởi chạy
   bindUI();
-  updateAtmosphere();
+  updateAtmosphere(true);
   fetch('./api/world-index.json?v=' + Date.now())
     .then(r => r.json())
     .then(data => {
@@ -1669,8 +2480,8 @@
       buildPlacesLists();
       loadSeaSurface();
       flyToPreset('overview');
-      loadAvailableHeroAssets();
       scheduleTileStreaming();
+      scheduleHeroStreaming();
       updateStatsUI();
       requestAnimationFrame(animate);
     })

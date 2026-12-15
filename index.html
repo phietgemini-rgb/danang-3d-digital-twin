@@ -10,7 +10,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <title>TP. Đà Nẵng 3D · Bản Sao Số Địa Hình &amp; Đô Thị</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%230a1626'/><rect x='2' y='2' width='60' height='60' rx='14' fill='none' stroke='%2338bdf8' stroke-opacity='0.45' stroke-width='2'/><text x='50%25' y='55%25' text-anchor='middle' dominant-baseline='middle' font-family='system-ui,sans-serif' font-weight='800' font-size='21' fill='%23e2f1ff'>DAN</text></svg>">
-  <link rel="stylesheet" href="./css/style.css?v=20261209b">
+  <link rel="stylesheet" href="./css/style.css?v=20261215b">
 </head>
 <body>
   <main id="viewport-container" aria-label="Khung cảnh 3D TP. Đà Nẵng"></main>
@@ -83,6 +83,10 @@
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/></svg>
           <span class="btn-label">Toàn cảnh</span>
         </button>
+        <button id="tour-btn" class="bar-btn" type="button" title="Tham quan tự động 8 góc nhìn biểu tượng (T)" aria-label="Tham quan tự động">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+          <span class="btn-label">Tham quan</span>
+        </button>
         <button id="flypad-toggle-btn" class="bar-btn touch-prefer" type="button" title="Bật/tắt cần lái bay ảo" aria-label="Lái bay ảo">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 5v2m0 10v2M5 12h2m10 0h2"/></svg>
           <span class="btn-label">Lái bay</span>
@@ -116,6 +120,14 @@
     <div id="stream-progress-bar" class="stream-progress-bar"></div>
   </div>
 
+  <div id="tour-status-pill" class="tour-status-pill glass-panel" hidden aria-live="polite">
+    <span class="tour-live-dot" aria-hidden="true"></span>
+    <span id="tour-status-text">Tham quan (1/8): Toàn cảnh Đà Nẵng</span>
+    <button id="tour-stop-btn" class="icon-only-btn" type="button" title="Dừng tham quan (T / Esc)" aria-label="Dừng tham quan">
+      <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+
   <!-- Quick Dock: Thời gian & Điểm đến nổi bật Đà Nẵng -->
   <nav id="quick-dock" class="quick-dock glass-panel" aria-label="Truy cập nhanh khung cảnh và điểm đến">
     <div class="dock-group mood-group" role="group" aria-label="Khung cảnh thời gian">
@@ -131,7 +143,11 @@
         <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 10V2m-7.07 8.93 1.41 1.41M19.07 10.93l-1.41 1.41M2 18h20M8 18a4 4 0 0 1 8 0M6 22h12"/></svg>
         <span>Hoàng hôn</span>
       </button>
-      <button class="dock-mood-btn" data-minutes="1230" data-fog="20" data-night="95" type="button" title="Đêm Cầu Rồng Sông Hàn 20:30 (Phím 4)">
+      <button class="dock-mood-btn" data-minutes="1095" data-fog="14" data-night="65" type="button" title="Giờ xanh Sông Hàn 18:15 (Phím 4)">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/><path d="M19 3v4m2-2h-4"/></svg>
+        <span>Giờ xanh</span>
+      </button>
+      <button class="dock-mood-btn" data-minutes="1230" data-fog="20" data-night="95" type="button" title="Đêm Cầu Rồng Sông Hàn 20:30 (Phím 5)">
         <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
         <span>Đêm Sông Hàn</span>
       </button>
@@ -260,7 +276,8 @@
           <button class="preset-btn" data-minutes="365" data-fog="18" data-night="10" type="button"><strong>Bình minh Mỹ Khê</strong><small>06:05 · Sương biển</small></button>
           <button class="preset-btn active" data-minutes="600" data-fog="12" data-night="0" type="button"><strong>Nắng biển Miền Trung</strong><small>10:00 · Trong xanh</small></button>
           <button class="preset-btn" data-minutes="1035" data-fog="16" data-night="35" type="button"><strong>Hoàng hôn Hải Vân</strong><small>17:15 · Vàng rực</small></button>
-          <button class="preset-btn" data-minutes="1230" data-fog="20" data-night="95" type="button"><strong>Đêm Cầu Rồng</strong><small>20:30 · Lên đèn</small></button>
+          <button class="preset-btn" data-minutes="1095" data-fog="14" data-night="65" type="button"><strong>Giờ xanh Sông Hàn</strong><small>18:15 · Ánh chiều tím</small></button>
+          <button class="preset-btn preset-wide" data-minutes="1230" data-fog="20" data-night="95" type="button"><strong>Đêm Cầu Rồng Sông Hàn</strong><small>20:30 · Thành phố lên đèn</small></button>
         </div>
 
         <h3>Khí quyển, Đèn đêm &amp; Camera</h3>
@@ -271,6 +288,10 @@
         <div class="range-row">
           <div class="row-between-tight"><label for="night-slider">Cường độ đèn cao ốc &amp; cầu đêm</label><span id="night-val" class="val-chip">0%</span></div>
           <input id="night-slider" type="range" min="0" max="100" value="0">
+        </div>
+        <div class="range-row">
+          <div class="row-between-tight"><label for="exposure-slider">Độ phơi sáng HDR</label><span id="exposure-val" class="val-chip">1.02</span></div>
+          <input id="exposure-slider" type="range" min="0.75" max="1.45" step="0.01" value="1.02">
         </div>
         <div class="range-row">
           <div class="row-between-tight"><label for="damping-slider">Độ mượt quán tính Camera</label><span id="damping-val" class="val-chip">Chuẩn</span></div>
@@ -298,6 +319,8 @@
         <h3>Lớp dữ liệu không gian 3D</h3>
         <div class="layer-list">
           <label class="switch-row"><span>Địa hình DEM &amp; Ảnh vệ tinh Esri</span><input type="checkbox" data-layer="terrain" checked><span class="switch-track" aria-hidden="true"></span></label>
+          <label class="switch-row"><span>36 Công trình biểu tượng 1:1</span><input type="checkbox" data-layer="landmarks" checked><span class="switch-track" aria-hidden="true"></span></label>
+          <label class="switch-row"><span>22 Tiểu khu nâng cấp LOD3</span><input type="checkbox" data-layer="microblocks" checked><span class="switch-track" aria-hidden="true"></span></label>
           <label class="switch-row"><span>Công trình 273K (Facade &amp; Mái màu)</span><input type="checkbox" data-layer="buildings" checked><span class="switch-track" aria-hidden="true"></span></label>
           <label class="switch-row"><span>Hệ thống đường chính &amp; ngõ phố</span><input type="checkbox" data-layer="roads" checked><span class="switch-track" aria-hidden="true"></span></label>
           <label class="switch-row"><span>Mặt biển Đà Nẵng &amp; Sông Hàn</span><input type="checkbox" data-layer="water" checked><span class="switch-track" aria-hidden="true"></span></label>
@@ -314,6 +337,8 @@
           <div><dt>Tổng cây 3D</dt><dd id="stat-trees">0</dd></div>
           <div><dt>Lệnh vẽ (Draw Calls)</dt><dd id="stat-calls">0</dd></div>
           <div><dt>Tam giác (Tris)</dt><dd id="stat-tris">0</dd></div>
+          <div><dt>Phiên bản 3D</dt><dd id="stat-version">v16–v17</dd></div>
+          <div><dt>VRAM ước tính</dt><dd id="stat-vram">~0 MB</dd></div>
         </dl>
       </section>
 
@@ -326,6 +351,13 @@
         <div id="presets-list" class="item-list"></div>
 
         <h3>36 Công trình &amp; Địa danh 1:1</h3>
+        <div id="landmark-category-chips" class="cat-chips" role="tablist" aria-label="Lọc nhóm địa danh">
+          <button class="cat-chip active" data-cat="all" type="button" role="tab" aria-selected="true">Tất cả</button>
+          <button class="cat-chip" data-cat="bridges" type="button" role="tab" aria-selected="false">Cầu</button>
+          <button class="cat-chip" data-cat="bana_sontra_haivan" type="button" role="tab" aria-selected="false">Núi &amp; Biển</button>
+          <button class="cat-chip" data-cat="cbd_skyscrapers" type="button" role="tab" aria-selected="false">Cao ốc</button>
+          <button class="cat-chip" data-cat="heritage_infra" type="button" role="tab" aria-selected="false">Di sản</button>
+        </div>
         <div id="landmarks-list" class="item-list"></div>
 
         <h3>22 Tiểu khu nâng cấp LOD3</h3>
@@ -356,13 +388,17 @@
   <div id="inspect-card" class="inspect-card glass-panel" hidden>
     <div class="inspect-head">
       <div class="inspect-title-wrap">
-        <strong id="inspect-title">Vị trí 3D Đà Nẵng</strong>
+        <div class="inspect-title-row">
+          <strong id="inspect-title">Vị trí 3D Đà Nẵng</strong>
+          <span id="inspect-ver-badge" class="inspect-ver-badge">v17</span>
+        </div>
         <span id="inspect-sub" class="muted">Ô quy hoạch</span>
       </div>
       <button id="inspect-close-btn" class="icon-only-btn" type="button" aria-label="Đóng thông tin vị trí">
         <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
       </button>
     </div>
+    <p id="inspect-desc" class="inspect-desc" hidden></p>
     <div id="inspect-coords" class="inspect-coords">16.0680°N, 108.2100°E · Cao độ 12.0 m</div>
     <div class="inspect-actions">
       <button id="inspect-fly-btn" class="mini-hud-btn accent" type="button">Bay tới</button>
@@ -373,6 +409,7 @@
   <script src="./js/vendor/three.min.js?v=20261209a"></script>
   <script src="./js/vendor/GLTFLoader.js?v=20261209a"></script>
   <script src="./js/vendor/DRACOLoader.js?v=20261209a"></script>
-  <script src="./js/danang_viewer.js?v=20261209e"></script>
+  <script src="./js/danang_graphics.js?v=20261215b"></script>
+  <script src="./js/danang_viewer.js?v=20261215b"></script>
 </body>
 </html>

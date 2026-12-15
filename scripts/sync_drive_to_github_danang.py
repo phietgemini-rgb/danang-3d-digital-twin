@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import re
 import shutil
@@ -18,7 +19,7 @@ import subprocess
 import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Set, Tuple
+from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 import numpy as np
 
@@ -26,6 +27,13 @@ REPO_DIR = Path(r"D:\MAA\DANANG_TERRAIN_3D\danang-3d-digital-twin")
 DEFAULT_DRIVE_PROJECT = Path(r"I:\My Drive\02 JOB\02 WORKING\VIBE CODE\DANANG_3D_DIGITAL_TWIN")
 DRACO_WORKER = REPO_DIR / "scripts" / "draco_compress_worker.mjs"
 TOOLS_NM = r"D:\MAA\HCMC_3D_DIGITAL_TWIN\tools_env\node_modules"
+
+LAT0 = 16.1050
+LON0 = 108.1500
+R_EARTH = 6378137.0
+COS_LAT0 = math.cos(math.radians(LAT0))
+MX0 = R_EARTH * math.radians(LON0)
+MY0 = R_EARTH * math.log(math.tan(math.pi / 4.0 + math.radians(LAT0) / 2.0))
 
 TERRAIN_FOLLOW_KEYS = (
     "ROAD",
@@ -38,6 +46,99 @@ TERRAIN_FOLLOW_KEYS = (
     "CORAL",
     "PLAZA",
 )
+
+NON_SEA_OBJECT_TOKENS = {
+    "SEAWALL", "SEAGULL", "SEAFRONT", "SEATING", "SEASIDE",
+    "GLASS", "HOTEL", "TOWER", "YACHT", "SUPERYACHT", "SAIL", "SLOOP",
+    "PIER", "BOAT", "CANOPY", "PALM", "UMBRELLA", "CABANA", "POLE", "POLES",
+    "PARASAIL", "REGATTA", "REVETMENT", "STEPPED", "BEACH", "SAND",
+    "BRIDGE", "CRANE", "SHIP", "CONCRETE", "ROCK", "TETRAPOD", "TETRAPODS",
+    "BOLLARD", "FENDER", "TERMINAL", "CONCOURSE", "COLUMN", "COLUMNS",
+    "RADAR", "JETBRIDGE", "JETBRIDGES", "BUOY", "BUOYS", "RIPRAP",
+    "PROMENADE", "PLAZA", "PAVILION", "BUILDING", "VILLAGE",
+    "TIMBER", "APTS", "INFRA", "POOL", "FOUNTAIN", "KOI", "LOTUS", "MOAT",
+    "STREAM", "LAKE", "RIVER", "COCO", "HAN",
+}
+
+EXACT_SEA_PHRASES = (
+    "BAY_WATER", "EAST_SEA_OCEAN", "EAST_SEA_WATER", "WATER_EAST_SEA",
+    "WATER_DANANG_BAY", "WATER_NON_NUOC_SEA", "WATER_LIEN_CHIEU_BAY",
+    "WATER_BAI_BUT", "MAT_WATER_BAIBUT", "BAIBAC_EMERALD_BAY_WATER",
+    "DEEP_SEA_WATER", "DEEPWATERBASIN", "WATER_SEA_MUI_NGHE_OCEAN",
+)
+
+SEA_WATER_PRIMITIVE_KEYS = EXACT_SEA_PHRASES + ("SEA", "OCEAN")
+LANDMARK_SEA_PRIMITIVE_KEYS = SEA_WATER_PRIMITIVE_KEYS
+
+
+def is_sea_water_primitive(
+    mesh_name: str, mat_name: str, prim_count: int, sea_phrases: Tuple[str, ...] = EXACT_SEA_PHRASES
+) -> bool:
+    """Nhận diện chính xác primitive mặt biển giả ở mức token, tránh cắt nhầm SEAGULL/SEAWALL/du thuyền."""
+    mn = (mesh_name or "").upper()
+    mt = (mat_name or "").upper()
+    # Với mesh đa vật liệu (nhiều primitive), định danh thuộc về tên vật liệu của primitive đó
+    if prim_count > 1 and mt and mt not in ("MATERIAL", "DEFAULT", "NONE"):
+        target = mt
+    elif mt and mt not in ("MATERIAL", "DEFAULT", "NONE"):
+        target = f"{mn} {mt}"
+    else:
+        target = mn
+    tokens = set(re.findall(r"[A-Z0-9]+", target))
+    if tokens & NON_SEA_OBJECT_TOKENS:
+        if not any(p in target for p in (
+            "WATER_DANANG_BAY", "WATER_LIEN_CHIEU_BAY", "WATER_BAI_BUT",
+            "MAT_WATER_BAIBUT", "BAIBAC_EMERALD_BAY_WATER", "DEEP_SEA_WATER", "DEEPWATERBASIN"
+        )):
+            return False
+    if any(p in target for p in sea_phrases):
+        return True
+    if "SEA" in tokens or "OCEAN" in tokens:
+        return True
+    return False
+
+ZERO_SKIRT_LANDMARK_IDS = {
+    "cau_vang_bana",
+    "cang_lien_chieu",
+    "cang_tien_sa_hai_dang_son_tra",
+    "intercontinental_son_tra",
+    "chua_quan_the_am_hoa_hai",
+}
+
+STEEP_MOUNTAIN_LANDMARK_IDS = {
+    "lang_phap_bana",
+    "lau_dai_mat_trang_bana",
+    "cap_treo_bana",
+    "chua_linh_ung_son_tra",
+    "hai_van_quan",
+    "dinh_ban_co_tram_rada",
+    "ngu_hanh_son_thuy_son",
+    "ham_hai_van_cua_nam",
+}
+
+# Góc xoay trục dài 6 cầu Sông Hàn (độ) đo thực tế từ trục dài GLB (+X = 0 deg) so với ảnh vệ tinh T_E01_N00/T_E01_S01
+HAN_BRIDGE_YAW_DEG = {
+    "cau_thuan_phuoc": 26.8,
+    "cau_tuyen_son": 10.0,
+    "cau_song_han": 7.9,
+    "cau_tran_thi_ly": 6.6,
+    "cau_nguyen_van_troi": 6.0,
+    "cau_rong": 2.7,
+}
+
+
+def latlon_to_xz(lat: float, lon: float) -> Tuple[float, float]:
+    mx = R_EARTH * math.radians(lon)
+    my = R_EARTH * math.log(math.tan(math.pi / 4.0 + math.radians(lat) / 2.0))
+    return (mx - MX0) * COS_LAT0, -(my - MY0) * COS_LAT0
+
+
+def xz_to_latlon(x: float, z: float) -> Tuple[float, float]:
+    mx = x / COS_LAT0 + MX0
+    my = -z / COS_LAT0 + MY0
+    lon = math.degrees(mx / R_EARTH)
+    lat = math.degrees(2.0 * math.atan(math.exp(my / R_EARTH)) - math.pi / 2.0)
+    return lat, lon
 
 
 def parse_glb_raw(path: Path) -> Tuple[Dict[str, Any], bytearray]:
@@ -130,6 +231,90 @@ def read_indices_1d(gltf: Dict[str, Any], bin_buf: bytearray, acc_idx: int) -> n
     return out
 
 
+def append_vec3_accessor(gltf: Dict[str, Any], bin_buf: bytearray, pts: np.ndarray) -> int:
+    """Tạo bufferView + accessor VEC3 float32 mới ở cuối bin_buf."""
+    while len(bin_buf) % 4 != 0:
+        bin_buf.append(0)
+    pts32 = np.asarray(pts, dtype=np.float32)
+    raw_bytes = pts32.tobytes()
+    off = len(bin_buf)
+    bin_buf.extend(raw_bytes)
+    bv_idx = len(gltf.setdefault("bufferViews", []))
+    gltf["bufferViews"].append({
+        "buffer": 0,
+        "byteOffset": off,
+        "byteLength": len(raw_bytes),
+        "target": 34962,
+    })
+    acc_idx = len(gltf.setdefault("accessors", []))
+    gltf["accessors"].append({
+        "bufferView": bv_idx,
+        "componentType": 5126,
+        "count": int(pts32.shape[0]),
+        "type": "VEC3",
+        "min": [float(pts32[:, 0].min()), float(pts32[:, 1].min()), float(pts32[:, 2].min())],
+        "max": [float(pts32[:, 0].max()), float(pts32[:, 1].max()), float(pts32[:, 2].max())],
+    })
+    return acc_idx
+
+
+def append_indices_accessor(gltf: Dict[str, Any], bin_buf: bytearray, idx: np.ndarray) -> int:
+    """Tạo bufferView + accessor SCALAR indices mới ở cuối bin_buf."""
+    while len(bin_buf) % 4 != 0:
+        bin_buf.append(0)
+    idx1d = np.asarray(idx, dtype=np.int64).ravel()
+    max_v = int(idx1d.max()) if len(idx1d) else 0
+    if max_v <= 65535:
+        arr = idx1d.astype(np.uint16)
+        ctype = 5123
+    else:
+        arr = idx1d.astype(np.uint32)
+        ctype = 5125
+    raw_bytes = arr.tobytes()
+    off = len(bin_buf)
+    bin_buf.extend(raw_bytes)
+    bv_idx = len(gltf.setdefault("bufferViews", []))
+    gltf["bufferViews"].append({
+        "buffer": 0,
+        "byteOffset": off,
+        "byteLength": len(raw_bytes),
+        "target": 34963,
+    })
+    acc_idx = len(gltf.setdefault("accessors", []))
+    gltf["accessors"].append({
+        "bufferView": bv_idx,
+        "componentType": ctype,
+        "count": int(len(arr)),
+        "type": "SCALAR",
+    })
+    return acc_idx
+
+
+def verify_glb_header_fast(path: Path, max_mb: float = 24.0) -> Dict[str, Any]:
+    """Kiểm tra nhanh header + JSON chunk của GLB trên Drive mà không đọc toàn bộ BIN chunk."""
+    sz = path.stat().st_size
+    if sz < 28:
+        raise ValueError(f"{path.name} kích thước quá nhỏ ({sz} B)")
+    if sz > max_mb * 1e6:
+        raise ValueError(f"{path.name} vượt quá {max_mb} MB ({sz/1e6:.2f} MB)")
+    with path.open("rb") as f:
+        hdr = f.read(20)
+        if len(hdr) < 20 or hdr[:4] != b"glTF":
+            raise ValueError(f"{path.name} sai header glTF")
+        jlen, jtype = struct.unpack_from("<II", hdr, 12)
+        if jtype != 0x4E4F534A or jlen <= 2 or 20 + jlen + 8 > sz:
+            raise ValueError(f"{path.name} thiếu hoặc hỏng JSON chunk")
+        jbytes = f.read(jlen)
+        bhdr = f.read(8)
+        if len(bhdr) < 8:
+            raise ValueError(f"{path.name} thiếu BIN header")
+        blen, btype = struct.unpack_from("<II", bhdr, 0)
+        if btype != 0x004E4942 or 20 + jlen + 8 + blen > sz + 4:
+            raise ValueError(f"{path.name} thiếu hoặc hỏng BIN chunk")
+    gltf = json.loads(jbytes.decode("utf-8"))
+    return {"bytes": sz, "meshes": len(gltf.get("meshes", [])), "images": len(gltf.get("images", []))}
+
+
 def verify_glb_basic(path: Path, max_mb: float = 24.0) -> Dict[str, Any]:
     sz = path.stat().st_size
     if sz > max_mb * 1e6:
@@ -141,6 +326,10 @@ def verify_glb_basic(path: Path, max_mb: float = 24.0) -> Dict[str, Any]:
     if jtype != 0x4E4F534A:
         raise ValueError(f"{path.name} thiếu JSON chunk")
     gltf = json.loads(raw[20 : 20 + jlen].decode("utf-8"))
+    b_off = 20 + jlen
+    blen, btype = struct.unpack_from("<II", raw, b_off)
+    if btype != 0x004E4942 or b_off + 8 + blen > len(raw):
+        raise ValueError(f"{path.name} thiếu hoặc cắt cụt BIN chunk")
     return {"bytes": sz, "meshes": len(gltf.get("meshes", [])), "images": len(gltf.get("images", []))}
 
 
@@ -326,74 +515,212 @@ def shift_mesh_vertical_components(
     return out
 
 
+def _get_prim_ymin_ymax(
+    gltf: Dict[str, Any], bin_buf: bytearray, pr: Dict[str, Any]
+) -> Tuple[float, float, Optional[np.ndarray]]:
+    pi = pr.get("attributes", {}).get("POSITION")
+    if pi is None:
+        return 1e9, -1e9, None
+    acc = gltf["accessors"][pi]
+    if "min" in acc and "max" in acc:
+        return float(acc["min"][1]), float(acc["max"][1]), None
+    pts = read_pos_acc_vec3(gltf, bin_buf, pi)
+    return float(pts[:, 1].min()), float(pts[:, 1].max()), pts
+
+
+def _prune_sea_water_primitives(
+    gltf: Dict[str, Any],
+    bin_buf: bytearray,
+    sea_keys: Tuple[str, ...],
+    remove_terrain_meshes: bool = False,
+) -> Tuple[List[str], List[str], int]:
+    """Lọc bỏ mặt biển giả (y <= 0.65) ở cấp primitive hoặc tam giác, bảo toàn hồ/suối trên cao."""
+    meshes = gltf.get("meshes", [])
+    mats = gltf.get("materials", [])
+    remove_mesh_indices: Set[int] = set()
+    kept_names: List[str] = []
+    removed_names: List[str] = []
+    pruned_prims = 0
+
+    for m_idx, m in enumerate(meshes):
+        mname_raw = m.get("name") or ""
+        mname = mname_raw.upper()
+        if remove_terrain_meshes and "TERRAIN" in mname:
+            remove_mesh_indices.add(m_idx)
+            m["primitives"] = []
+            removed_names.append(mname_raw)
+            continue
+
+        prims = m.get("primitives", [])
+        new_prims: List[Dict[str, Any]] = []
+        for pr in prims:
+            mat_idx = pr.get("material")
+            mat_name_raw = ""
+            if mat_idx is not None and 0 <= int(mat_idx) < len(mats):
+                mat_name_raw = mats[int(mat_idx)].get("name") or ""
+            mat_name = mat_name_raw.upper()
+
+            has_sea_key = is_sea_water_primitive(mname, mat_name, len(prims))
+            if has_sea_key:
+                ymin, ymax, pts_cached = _get_prim_ymin_ymax(gltf, bin_buf, pr)
+                if ymax <= 0.65:
+                    pruned_prims += 1
+                    removed_names.append(f"{mname_raw}/{mat_name_raw}".strip("/"))
+                    continue
+                if ymin <= 0.65 < ymax:
+                    # Tách/loại riêng các tam giác mặt biển y <= 0.65, giữ hồ/suối trên cao y > 0.65
+                    pi = pr.get("attributes", {}).get("POSITION")
+                    if pi is not None:
+                        pts = pts_cached if pts_cached is not None else read_pos_acc_vec3(gltf, bin_buf, pi)
+                        ii = pr.get("indices")
+                        idx = read_indices_1d(gltf, bin_buf, ii) if ii is not None else np.arange(pts.shape[0], dtype=np.int64)
+                        n_tri = len(idx) // 3
+                        if n_tri > 0:
+                            tris = idx[: n_tri * 3].reshape(n_tri, 3)
+                            tri_ymax = pts[tris, 1].max(axis=1)
+                            keep_mask = tri_ymax > 0.65
+                            if not np.any(keep_mask):
+                                pruned_prims += 1
+                                removed_names.append(f"{mname_raw}/{mat_name_raw}".strip("/"))
+                                continue
+                            if not np.all(keep_mask):
+                                kept_idx = tris[keep_mask].ravel()
+                                pr["indices"] = append_indices_accessor(gltf, bin_buf, kept_idx)
+                                pruned_prims += 1
+                                removed_names.append(f"{mname_raw}/{mat_name_raw}[sea_tris]".strip("/"))
+            new_prims.append(pr)
+
+        m["primitives"] = new_prims
+        if not new_prims:
+            remove_mesh_indices.add(m_idx)
+            if mname_raw not in removed_names:
+                removed_names.append(mname_raw)
+        else:
+            kept_names.append(mname_raw)
+
+    if remove_mesh_indices:
+        nodes = gltf.get("nodes", [])
+        removed_node_indices: Set[int] = set()
+        for n_idx, nd in enumerate(nodes):
+            if nd.get("mesh") in remove_mesh_indices:
+                if nd.get("children"):
+                    nd.pop("mesh", None)
+                else:
+                    removed_node_indices.add(n_idx)
+        if removed_node_indices:
+            for sc in gltf.get("scenes", []):
+                if "nodes" in sc:
+                    sc["nodes"] = [i for i in sc["nodes"] if i not in removed_node_indices]
+            for nd in nodes:
+                if "children" in nd:
+                    nd["children"] = [i for i in nd["children"] if i not in removed_node_indices]
+
+    return kept_names, removed_names, pruned_prims
+
+
+def clean_landmark_sea_zfighting(glb_path: Path) -> Dict[str, Any]:
+    """Loại bỏ mặt biển giả (y <= 0.65) gây Z-fighting trong Landmark, giữ sườn núi/kè cục bộ."""
+    gltf, bin_buf = parse_glb_raw(glb_path)
+    kept_names, removed_names, pruned_prims = _prune_sea_water_primitives(
+        gltf, bin_buf, LANDMARK_SEA_PRIMITIVE_KEYS, remove_terrain_meshes=False
+    )
+    if pruned_prims > 0:
+        write_glb_raw(glb_path, gltf, bin_buf)
+    return {"kept": len(kept_names), "removed_prims": pruned_prims, "removed_names": removed_names}
+
+
 def rebase_microblock_glb_to_real_dem(
-    glb_path: Path, real_dem_fn: Callable[[np.ndarray, np.ndarray], np.ndarray]
+    glb_path: Path,
+    real_dem_fn: Callable[[np.ndarray, np.ndarray], np.ndarray],
+    target_center_xz: Optional[Tuple[float, float]] = None,
 ) -> Dict[str, Any]:
-    """Gỡ TERRAIN_MB & nước mực biển của tiểu khu và chiếu lại phần còn lại lên DEM thật."""
+    """Chuẩn hóa Local Origin (nếu lệch), gỡ TERRAIN_MB & mặt biển giả, rồi chiếu lên DEM thật."""
     gltf, bin_buf = parse_glb_raw(glb_path)
     meshes = gltf.get("meshes", [])
     terr_meshes = [m for m in meshes if "TERRAIN" in (m.get("name") or "").upper()]
     if not terr_meshes:
-        return {"kept": len(meshes), "removed": 0, "reason": "NO_TERRAIN_MB"}
+        return {"kept": len(meshes), "removed": 0, "reason": "NO_TERRAIN_MB", "origin_shift_m": 0.0}
+
+    # Tính tâm (cx, cz) của TERRAIN_MB_* trước khi xây mb_dem_fn
+    terr_accs: Set[int] = set()
+    terr_pts_list: List[np.ndarray] = []
+    for tm in terr_meshes:
+        for pr in tm.get("primitives", []):
+            pi = pr.get("attributes", {}).get("POSITION")
+            if pi is not None and pi not in terr_accs:
+                terr_accs.add(pi)
+                terr_pts_list.append(read_pos_acc_vec3(gltf, bin_buf, pi))
+    terr_all = np.vstack(terr_pts_list)
+    cx = float(0.5 * (terr_all[:, 0].min() + terr_all[:, 0].max()))
+    cz = float(0.5 * (terr_all[:, 2].min() + terr_all[:, 2].max()))
+
+    origin_shift_m = 0.0
+    if target_center_xz is not None:
+        tx, tz = float(target_center_xz[0]), float(target_center_xz[1])
+        if math.hypot(cx - tx, cz - tz) > 150.0 and math.hypot(cx, cz) < 250.0:
+            dx = tx - cx
+            dz = tz - cz
+            shifted_accs: Set[int] = set()
+            for m in meshes:
+                for pr in m.get("primitives", []):
+                    pi = pr.get("attributes", {}).get("POSITION")
+                    if pi is not None and pi not in shifted_accs:
+                        shifted_accs.add(pi)
+                        pts = read_pos_acc_vec3(gltf, bin_buf, pi)
+                        pts[:, 0] += dx
+                        pts[:, 2] += dz
+                        write_pos_acc_vec3(gltf, bin_buf, pi, pts)
+            origin_shift_m = round(math.hypot(dx, dz), 2)
 
     mb_dem_fn = build_mb_dem_sampler(gltf, bin_buf, terr_meshes)
 
-    remove_mesh_indices = set()
-    kept_names: List[str] = []
-    removed_names: List[str] = []
+    kept_names, removed_names, pruned_prims = _prune_sea_water_primitives(
+        gltf, bin_buf, SEA_WATER_PRIMITIVE_KEYS, remove_terrain_meshes=True
+    )
 
-    for m_idx, m in enumerate(meshes):
-        nm = (m.get("name") or "").upper()
-        if "TERRAIN" in nm:
-            remove_mesh_indices.add(m_idx)
-            removed_names.append(m.get("name", ""))
+    # Kiểm tra & tách POSITION accessor nếu dùng chung giữa primitive follow và primitive công trình
+    mats = gltf.get("materials", [])
+    acc_prim_groups: Dict[int, Dict[str, List[Tuple[Dict[str, Any], str]]]] = {}
+    for m in meshes:
+        mname = (m.get("name") or "").upper()
+        if "TERRAIN" in mname:
             continue
-        if "SEA" in nm or "WATER" in nm:
-            ymax = -1e9
-            for pr in m.get("primitives", []):
-                pi = pr.get("attributes", {}).get("POSITION")
-                if pi is not None:
-                    acc = gltf["accessors"][pi]
-                    if "max" in acc:
-                        ymax = max(ymax, float(acc["max"][1]))
-                    else:
-                        ymax = max(ymax, float(read_pos_acc_vec3(gltf, bin_buf, pi)[:, 1].max()))
-            if ymax <= 0.35:
-                remove_mesh_indices.add(m_idx)
-                removed_names.append(m.get("name", ""))
-                continue
-        kept_names.append(m.get("name", ""))
-
-    # Gỡ các node tham chiếu mesh bị loại khỏi scene & children
-    nodes = gltf.get("nodes", [])
-    removed_node_indices = set()
-    for n_idx, nd in enumerate(nodes):
-        if nd.get("mesh") in remove_mesh_indices:
-            if nd.get("children"):
-                nd.pop("mesh", None)
-            else:
-                removed_node_indices.add(n_idx)
-
-    if removed_node_indices:
-        for sc in gltf.get("scenes", []):
-            if "nodes" in sc:
-                sc["nodes"] = [i for i in sc["nodes"] if i not in removed_node_indices]
-        for nd in nodes:
-            if "children" in nd:
-                nd["children"] = [i for i in nd["children"] if i not in removed_node_indices]
-
-    # Gom primitive theo POSITION accessor để chỉnh đúng 1 lần mỗi accessor
-    acc_usage: Dict[int, Dict[str, Any]] = {}
-    for m_idx, m in enumerate(meshes):
-        if m_idx in remove_mesh_indices:
-            continue
-        nm = (m.get("name") or "").upper()
-        is_follow = any(k in nm for k in TERRAIN_FOLLOW_KEYS)
         for pr in m.get("primitives", []):
             pi = pr.get("attributes", {}).get("POSITION")
             if pi is None:
                 continue
-            slot = acc_usage.setdefault(pi, {"follow": is_follow, "nm": nm, "indices_list": []})
+            mat_idx = pr.get("material")
+            mat_name = (mats[int(mat_idx)].get("name") or "").upper() if (mat_idx is not None and 0 <= int(mat_idx) < len(mats)) else ""
+            comb = f"{mname} {mat_name}"
+            is_follow = any(k in comb for k in TERRAIN_FOLLOW_KEYS)
+            grp = "follow" if is_follow else "comp"
+            acc_prim_groups.setdefault(pi, {"follow": [], "comp": []})[grp].append((pr, comb))
+
+    split_accs = 0
+    for pi, grps in list(acc_prim_groups.items()):
+        if grps["follow"] and grps["comp"]:
+            # Nhân bản POSITION accessor riêng cho nhóm công trình để không bị xé vỡ
+            pts_copy = read_pos_acc_vec3(gltf, bin_buf, pi)
+            new_pi = append_vec3_accessor(gltf, bin_buf, pts_copy)
+            for pr, _ in grps["comp"]:
+                pr["attributes"]["POSITION"] = new_pi
+            split_accs += 1
+
+    # Gom primitive theo POSITION accessor sau khi tách để chỉnh đúng 1 lần mỗi accessor
+    acc_usage: Dict[int, Dict[str, Any]] = {}
+    for m in meshes:
+        mname = (m.get("name") or "").upper()
+        if "TERRAIN" in mname:
+            continue
+        for pr in m.get("primitives", []):
+            pi = pr.get("attributes", {}).get("POSITION")
+            if pi is None:
+                continue
+            mat_idx = pr.get("material")
+            mat_name = (mats[int(mat_idx)].get("name") or "").upper() if (mat_idx is not None and 0 <= int(mat_idx) < len(mats)) else ""
+            comb = f"{mname} {mat_name}"
+            is_follow = any(k in comb for k in TERRAIN_FOLLOW_KEYS)
+            slot = acc_usage.setdefault(pi, {"follow": is_follow, "nm": comb, "indices_list": []})
             if is_follow:
                 slot["follow"] = True
             ii = pr.get("indices")
@@ -426,8 +753,11 @@ def rebase_microblock_glb_to_real_dem(
     return {
         "kept": len(kept_names),
         "removed": len(removed_names),
+        "pruned_prims": pruned_prims,
         "removed_names": removed_names,
         "accessors_rebased": len(acc_usage),
+        "origin_shift_m": origin_shift_m,
+        "split_accs": split_accs,
     }
 
 
@@ -441,10 +771,25 @@ def parse_canonical_asset(stem: str) -> Tuple[str, int]:
     return s, ver
 
 
+def scan_latest_report_versions(drive_root: Path) -> Dict[str, int]:
+    """Quét reports/REFINE_<cid>_v<N>_report.json để lấy phiên bản thực tế mới nhất (v16/v17)."""
+    rep_dir = drive_root / "04_QA_BUILDS" / "reports"
+    versions: Dict[str, int] = {}
+    if not rep_dir.exists():
+        return versions
+    for rp in rep_dir.glob("REFINE_*_v*_report.json"):
+        m = re.match(r"^REFINE_(.+)_v(\d+)_report\.json$", rp.name)
+        if m:
+            cid, ver = m.group(1), int(m.group(2))
+            if ver > versions.get(cid, 0):
+                versions[cid] = ver
+    return versions
+
+
 def select_best_drive_glbs(
     src_root: Path, valid_ids: Set[str], max_mb: float = 24.0
 ) -> Dict[str, List[Dict[str, Any]]]:
-    """Gom ứng viên GLB hợp lệ theo canonical_id, sắp xếp giảm dần theo (version, mtime)."""
+    """Gom ứng viên GLB hợp lệ theo canonical_id, sắp xếp giảm dần theo (mtime, version, size)."""
     grouped: Dict[str, List[Dict[str, Any]]] = {}
     if not src_root.exists():
         return grouped
@@ -453,7 +798,7 @@ def select_best_drive_glbs(
         if cid not in valid_ids:
             continue
         try:
-            info = verify_glb_basic(gp, max_mb=max_mb)
+            info = verify_glb_header_fast(gp, max_mb=max_mb)
         except Exception as e:
             print(f"[SKIP_BAD_GLB] {gp.name}: {e}")
             continue
@@ -468,7 +813,7 @@ def select_best_drive_glbs(
             "info": info,
         })
     for cid in grouped:
-        grouped[cid].sort(key=lambda x: (x["version"], x["mtime"], x["size"]), reverse=True)
+        grouped[cid].sort(key=lambda x: (x["mtime"], x["version"], x["size"]), reverse=True)
     return grouped
 
 
@@ -484,7 +829,7 @@ def cleanup_duplicate_asset_files(dst_root: Path, valid_ids: Set[str]) -> int:
     return removed
 
 
-def compress_draco_batch(files: List[Any]) -> None:
+def compress_draco_batch(files: List[Any], force: bool = True) -> None:
     if not files or not DRACO_WORKER.exists() or not shutil.which("node"):
         return
     jobs = []
@@ -493,7 +838,7 @@ def compress_draco_batch(files: List[Any]) -> None:
             fp, kind = item
         else:
             fp, kind = item, "landmark"
-        jobs.append({"filePath": str(fp), "kind": kind})
+        jobs.append({"filePath": str(fp), "kind": kind, "force": force})
     with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as tf:
         json.dump(jobs, tf)
         jpath = tf.name
@@ -517,26 +862,128 @@ def compress_draco_batch(files: List[Any]) -> None:
             os.remove(jpath)
 
 
+def apply_landmark_geo_fixes(wi: Dict[str, Any], real_dem_fn: Callable[[np.ndarray, np.ndarray], np.ndarray]) -> Dict[str, Dict[str, Any]]:
+    """Tự dò thực địa và sửa tọa độ/cao độ ven biển & chân núi cho 4 landmark, tính lại lat/lon nghịch."""
+    mb_thuan_phuoc_x_max = 7077.47
+    for mb in wi.get("microblocks", []):
+        if mb.get("block_id") == "MB_DN_THUAN_PHUOC_WEST":
+            b = mb.get("bounds") or {}
+            mb_thuan_phuoc_x_max = float(b.get("x_max", mb_thuan_phuoc_x_max))
+
+    fixes: Dict[str, Dict[str, Any]] = {}
+
+    # 1. cang_lien_chieu: quanh lat=16.1365, lon=108.1360 (real_dem <= 0.5m)
+    best = None
+    for lat in np.linspace(16.1355, 16.1380, 26):
+        for lon in np.linspace(108.1350, 108.1375, 26):
+            x, z = latlon_to_xz(float(lat), float(lon))
+            d = float(real_dem_fn(x, z))
+            if d <= 0.5:
+                score = abs(lat - 16.1365) + abs(lon - 108.1360)
+                if best is None or score < best[0]:
+                    best = (score, x, z, d)
+    if best:
+        rx, rz = round(best[1], 2), round(best[2], 2)
+        rlat, rlon = xz_to_latlon(rx, rz)
+        fixes["cang_lien_chieu"] = {"x": rx, "z": rz, "lat": round(rlat, 6), "lon": round(rlon, 6), "ground_y": 0.05, "dem": round(best[3], 2)}
+
+    # 2. cang_tien_sa_hai_dang_son_tra: quanh lat=16.120..16.123, lon=108.219..108.222, tránh đè MB_DN_THUAN_PHUOC_WEST
+    best = None
+    for lat in np.linspace(16.1200, 16.1230, 31):
+        for lon in np.linspace(108.2190, 108.2220, 31):
+            x, z = latlon_to_xz(float(lat), float(lon))
+            if x <= mb_thuan_phuoc_x_max + 130.0:
+                continue
+            d = float(real_dem_fn(x, z))
+            if d <= 1.5:
+                score = abs(d - 0.5) + abs(lat - 16.1207) * 50.0 + abs(lon - 108.2210) * 50.0
+                if best is None or score < best[0]:
+                    best = (score, x, z, d)
+    if best:
+        rx, rz = round(best[1], 2), round(best[2], 2)
+        rlat, rlon = xz_to_latlon(rx, rz)
+        fixes["cang_tien_sa_hai_dang_son_tra"] = {"x": rx, "z": rz, "lat": round(rlat, 6), "lon": round(rlon, 6), "ground_y": 0.05, "dem": round(best[3], 2)}
+
+    # 3. intercontinental_son_tra: quanh lat=16.1225..16.1245, lon=108.3080..108.3115 (real_dem in [0.5, 10.0]m)
+    best = None
+    for lat in np.linspace(16.1225, 16.1245, 25):
+        for lon in np.linspace(108.3080, 108.3115, 36):
+            x, z = latlon_to_xz(float(lat), float(lon))
+            d = float(real_dem_fn(x, z))
+            if 0.5 <= d <= 10.0:
+                score = abs(d - 4.5) + abs(lat - 16.1235) * 40.0 + abs(lon - 108.3095) * 40.0
+                if best is None or score < best[0]:
+                    best = (score, x, z, d)
+    if best:
+        rx, rz = round(best[1], 2), round(best[2], 2)
+        rlat, rlon = xz_to_latlon(rx, rz)
+        fixes["intercontinental_son_tra"] = {"x": rx, "z": rz, "lat": round(rlat, 6), "lon": round(rlon, 6), "ground_y": round(best[3], 2), "dem": round(best[3], 2)}
+
+    # 4. chua_quan_the_am_hoa_hai: quanh lat=16.0005..16.0018, lon=108.2528..108.2548 (real_dem in [1.0, 6.0]m)
+    best = None
+    for lat in np.linspace(16.0005, 16.0018, 25):
+        for lon in np.linspace(108.2528, 108.2548, 25):
+            x, z = latlon_to_xz(float(lat), float(lon))
+            d = float(real_dem_fn(x, z))
+            if 1.0 <= d <= 6.0:
+                score = abs(d - 3.5) + abs(lat - 16.0011) * 40.0 + abs(lon - 108.2540) * 40.0
+                if best is None or score < best[0]:
+                    best = (score, x, z, d)
+    if best:
+        rx, rz = round(best[1], 2), round(best[2], 2)
+        rlat, rlon = xz_to_latlon(rx, rz)
+        fixes["chua_quan_the_am_hoa_hai"] = {"x": rx, "z": rz, "lat": round(rlat, 6), "lon": round(rlon, 6), "ground_y": round(best[3], 2), "dem": round(best[3], 2)}
+
+    for lm in wi.get("landmarks", []):
+        lid = lm["id"]
+        if lid in fixes:
+            fx = fixes[lid]
+            lm["x"] = fx["x"]
+            lm["z"] = fx["z"]
+            lm["lat"] = fx["lat"]
+            lm["lon"] = fx["lon"]
+            lm["ground_y"] = fx["ground_y"]
+            lm["foundation_skirt_m"] = 0.0
+    return fixes
+
+
 def compute_landmark_skirt_m(lm: Dict[str, Any], real_dem_fn: Callable[[np.ndarray, np.ndarray], np.ndarray]) -> float:
-    if lm.get("category") == "bridges":
+    lid = lm.get("id", "")
+    if lm.get("category") == "bridges" or lid in ZERO_SKIRT_LANDMARK_IDS:
         return 0.0
     cx = float(lm["x"])
     cz = float(lm["z"])
     gy = float(lm.get("ground_y", 0.0))
     spans = lm.get("span_m") or [80.0, 80.0]
-    sx = float(spans[0]) * 0.5
-    sz = float(spans[1]) * 0.5
-    xs = []
-    zs = []
-    for dx in (-sx, 0.0, sx):
-        for dz in (-sz, 0.0, sz):
-            xs.append(cx + dx)
-            zs.append(cz + dz)
-    min_dem = float(np.min(real_dem_fn(np.array(xs), np.array(zs))))
+    span_max = max(float(spans[0]), float(spans[1]))
+
+    # Kiểm tra độ chênh DEM vùng lõi 0.60 * span
+    r_core = 0.5 * 0.60 * span_max
+    c_xs, c_zs = [], []
+    for dx in (-r_core, 0.0, r_core):
+        for dz in (-r_core, 0.0, r_core):
+            c_xs.append(cx + dx)
+            c_zs.append(cz + dz)
+    core_dems = real_dem_fn(np.array(c_xs), np.array(c_zs))
+    core_drop = gy - float(np.min(core_dems))
+    core_relief = float(np.max(core_dems) - np.min(core_dems))
+    if core_relief <= 8.0 and core_drop <= 8.0:
+        return 0.0
+
+    # Cụm núi dốc: lấy mẫu trên bán kính 0.65 * span, giới hạn round(min(drop_m + 3.0, 42.0), 1)
+    r_eval = (0.65 * span_max) if lid in STEEP_MOUNTAIN_LANDMARK_IDS else (0.5 * span_max)
+    e_xs, e_zs = [], []
+    for dx in (-r_eval, 0.0, r_eval):
+        for dz in (-r_eval, 0.0, r_eval):
+            e_xs.append(cx + dx)
+            e_zs.append(cz + dz)
+    min_dem = float(np.min(real_dem_fn(np.array(e_xs), np.array(e_zs))))
     drop_m = gy - min_dem
-    if drop_m >= 2.5:
-        return round(drop_m + 6.0, 1)
-    return 0.0
+    if drop_m <= 2.5:
+        return 0.0
+    if lid in STEEP_MOUNTAIN_LANDMARK_IDS:
+        return round(min(drop_m + 3.0, 42.0), 1)
+    return round(min(drop_m + 3.0, 42.0), 1)
 
 
 def sync_task_board_state(drive_root: Path) -> Dict[str, Any]:
@@ -570,7 +1017,8 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--drive-dir", default=str(DEFAULT_DRIVE_PROJECT))
     ap.add_argument("--push", action="store_true")
-    ap.add_argument("--force-microblocks", action="store_true", help="Ép copy lại bản Drive và rebase lại toàn bộ 10 tiểu khu")
+    ap.add_argument("--force-microblocks", action="store_true", help="Ép copy lại bản Drive và rebase lại toàn bộ 22 tiểu khu")
+    ap.add_argument("--force-landmarks", action="store_true", help="Ép copy và xử lý lại toàn bộ 36 landmarks")
     ap.add_argument("--task-board-only", action="store_true", help="Chỉ đồng bộ TASK_BOARD.json giữa Local và Drive")
     args = ap.parse_args()
 
@@ -588,11 +1036,14 @@ def main() -> None:
         return
 
     real_dem_fn = build_real_dem_sampler(REPO_DIR)
+    report_versions = scan_latest_report_versions(drive_root)
 
     wi_path = REPO_DIR / "api" / "world-index.json"
     wi = json.loads(wi_path.read_text(encoding="utf-8"))
+    geo_fixes = apply_landmark_geo_fixes(wi, real_dem_fn)
     valid_lm_ids = {x["id"] for x in wi.get("landmarks", [])}
-    valid_mb_ids = {x["block_id"] for x in wi.get("microblocks", [])}
+    mb_by_id = {x["block_id"]: x for x in wi.get("microblocks", [])}
+    valid_mb_ids = set(mb_by_id.keys())
 
     source_map_path = REPO_DIR / "state" / "drive_sync_source_map.json"
     if source_map_path.exists():
@@ -623,7 +1074,7 @@ def main() -> None:
             if re.search(r"\s*\(\d+\)$", extra_j.stem):
                 extra_j.unlink()
 
-    # 2. Đồng bộ Hero Landmarks GLB (chọn bản v2 / mtime cao nhất về đúng tên chuẩn <id>.glb)
+    # 2. Đồng bộ Hero Landmarks GLB (chọn bản mtime cao nhất, fallback nếu lỗi, dọn mặt biển Z-fighting)
     src_lm_root = drive_root / "02_ASSETS_3D" / "landmarks"
     dst_lm_root = REPO_DIR / "assets" / "landmarks"
     dst_lm_root.mkdir(parents=True, exist_ok=True)
@@ -631,28 +1082,47 @@ def main() -> None:
     ready_lm_versions: Dict[str, int] = {}
     lm_candidates = select_best_drive_glbs(src_lm_root, valid_lm_ids, max_mb=24.0)
     for cid, cands in sorted(lm_candidates.items()):
-        best = cands[0]
+        best_top = cands[0]
         dst = dst_lm_root / f"{cid}.glb"
         prev_rec = source_map["landmarks"].get(cid, {})
         need_update = (
-            (not dst.exists())
-            or prev_rec.get("source_name") != best["source_name"]
-            or abs(float(prev_rec.get("mtime", 0.0)) - best["mtime"]) > 1.0
-            or int(prev_rec.get("size", 0)) != best["size"]
+            args.force_landmarks
+            or (not dst.exists())
+            or prev_rec.get("source_name") != best_top["source_name"]
+            or abs(float(prev_rec.get("mtime", 0.0)) - best_top["mtime"]) > 1.0
+            or int(prev_rec.get("size", 0)) != best_top["size"]
         )
         if need_update:
-            tmp_dst = dst.with_suffix(".glb.sync.tmp")
-            shutil.copy2(best["path"], tmp_dst)
-            tmp_dst.replace(dst)
-            draco_jobs.append((dst, "landmark"))
-            source_map["landmarks"][cid] = {
-                "source_name": best["source_name"],
-                "version": best["version"],
-                "mtime": best["mtime"],
-                "size": best["size"],
-            }
-            print(f"[SYNC_LM] {cid:36s} <- {best['source_name']} (v{best['version']}, {best['size']/1e6:.2f} MB)")
-        ready_lm_versions[cid] = int(source_map["landmarks"].get(cid, {}).get("version", best["version"]))
+            picked = None
+            for cand in cands:
+                tmp_dst = dst.with_suffix(".glb.sync.tmp")
+                try:
+                    shutil.copy2(cand["path"], tmp_dst)
+                    verify_glb_basic(tmp_dst, max_mb=24.0)
+                    sea_clean = clean_landmark_sea_zfighting(tmp_dst)
+                    tmp_dst.replace(dst)
+                    picked = cand
+                    draco_jobs.append((dst, "landmark"))
+                    real_ver = max(report_versions.get(cid, 0), int(cand["version"]))
+                    source_map["landmarks"][cid] = {
+                        "source_name": cand["source_name"],
+                        "version": real_ver,
+                        "mtime": cand["mtime"],
+                        "size": cand["size"],
+                    }
+                    extra_sea = f" | sea_cleaned={sea_clean['removed_prims']} {sea_clean['removed_names']}" if sea_clean["removed_prims"] else ""
+                    print(f"[SYNC_LM] {cid:36s} <- {cand['source_name']} (v{real_ver}, {cand['size']/1e6:.2f} MB){extra_sea}")
+                    break
+                except Exception as e:
+                    if tmp_dst.exists():
+                        tmp_dst.unlink()
+                    print(f"[SKIP_BAD_LM] {cand['source_name']}: {e}")
+            if picked is None:
+                continue
+        ready_lm_versions[cid] = max(
+            report_versions.get(cid, 0),
+            int(source_map["landmarks"].get(cid, {}).get("version", best_top["version"])),
+        )
     removed_lm_dups = cleanup_duplicate_asset_files(dst_lm_root, valid_lm_ids)
 
     # 3. Đồng bộ Microblocks GLB & chạy DEM-Conformal Rebasing trước khi nén Draco
@@ -674,23 +1144,28 @@ def main() -> None:
             or int(prev_rec.get("size", 0)) != best_top["size"]
         )
         if need_update:
+            mb_meta = mb_by_id.get(cid, {})
+            target_xz = (float(mb_meta["center_x"]), float(mb_meta["center_z"])) if ("center_x" in mb_meta and "center_z" in mb_meta) else None
             picked = None
             for cand in cands:
                 tmp_dst = dst.with_suffix(".glb.sync.tmp")
                 try:
                     shutil.copy2(cand["path"], tmp_dst)
-                    rb_info = rebase_microblock_glb_to_real_dem(tmp_dst, real_dem_fn)
+                    verify_glb_basic(tmp_dst, max_mb=24.0)
+                    rb_info = rebase_microblock_glb_to_real_dem(tmp_dst, real_dem_fn, target_center_xz=target_xz)
                     tmp_dst.replace(dst)
                     rebased_count += 1
                     picked = cand
+                    real_ver = max(report_versions.get(cid, 0), int(cand["version"]))
+                    shift_tag = f" | origin_shift={rb_info['origin_shift_m']}m" if rb_info.get("origin_shift_m") else ""
                     print(
-                        f"[REBASE_MB] {cid:30s} <- {cand['source_name']} (v{cand['version']}) | "
-                        f"kept={rb_info['kept']} | removed={rb_info['removed']} {rb_info.get('removed_names', [])} | accs={rb_info.get('accessors_rebased', 0)}"
+                        f"[REBASE_MB] {cid:30s} <- {cand['source_name']} (v{real_ver}) | "
+                        f"kept={rb_info['kept']} | removed={rb_info['removed']} {rb_info.get('removed_names', [])} | accs={rb_info.get('accessors_rebased', 0)}{shift_tag}"
                     )
                     draco_jobs.append((dst, "microblock"))
                     source_map["microblocks"][cid] = {
                         "source_name": cand["source_name"],
-                        "version": cand["version"],
+                        "version": real_ver,
                         "mtime": cand["mtime"],
                         "size": cand["size"],
                     }
@@ -701,18 +1176,21 @@ def main() -> None:
                     print(f"[SKIP_BAD_MB] {cand['source_name']}: {e}")
             if picked is None:
                 continue
-        ready_mb_versions[cid] = int(source_map["microblocks"].get(cid, {}).get("version", best_top["version"]))
+        ready_mb_versions[cid] = max(
+            report_versions.get(cid, 0),
+            int(source_map["microblocks"].get(cid, {}).get("version", best_top["version"])),
+        )
     removed_mb_dups = cleanup_duplicate_asset_files(dst_mb_root, valid_mb_ids)
 
     if draco_jobs:
-        compress_draco_batch(draco_jobs)
+        compress_draco_batch(draco_jobs, force=True)
 
     source_map["updated_at_utc"] = datetime.now(timezone.utc).isoformat()
     source_map_tmp = source_map_path.with_suffix(".json.tmp")
     source_map_tmp.write_text(json.dumps(source_map, ensure_ascii=False, indent=2), encoding="utf-8")
     source_map_tmp.replace(source_map_path)
 
-    # 4. Cập nhật world-index.json (gắn cache-buster ?v=<sync_tag>) & TASK_BOARD.json
+    # 4. Cập nhật world-index.json (gắn cache-buster ?v=<sync_tag>, asset_version thật, geo fixes, yaw_deg) & TASK_BOARD.json
     sync_tag = datetime.now(timezone.utc).strftime("%Y%m%d%H%M")
     for lm in wi.get("landmarks", []):
         lid = lm["id"]
@@ -720,19 +1198,28 @@ def main() -> None:
             lm["status"] = "ready"
             lm["glb_ready"] = True
             lm["glb_url"] = f"./assets/landmarks/{lid}.glb?v={sync_tag}"
-            lm["asset_version"] = ready_lm_versions.get(lid, int(lm.get("asset_version", 1)))
+            lm["asset_version"] = max(report_versions.get(lid, 0), ready_lm_versions.get(lid, int(lm.get("asset_version", 1))))
             lm["foundation_skirt_m"] = compute_landmark_skirt_m(lm, real_dem_fn)
+        if lid in HAN_BRIDGE_YAW_DEG:
+            lm["yaw_deg"] = HAN_BRIDGE_YAW_DEG[lid]
+        elif lm.get("category") == "bridges":
+            lm["yaw_deg"] = 0.0
     for mb in wi.get("microblocks", []):
         bid = mb["block_id"]
         if bid in ready_mb_versions or (dst_mb_root / f"{bid}.glb").exists():
             mb["status"] = "ready"
             mb["glb_ready"] = True
             mb["glb_url"] = f"./assets/microblocks/{bid}.glb?v={sync_tag}"
-            mb["asset_version"] = ready_mb_versions.get(bid, int(mb.get("asset_version", 1)))
+            mb["asset_version"] = max(report_versions.get(bid, 0), ready_mb_versions.get(bid, int(mb.get("asset_version", 1))))
     wi["stats"]["landmarks_ready"] = sum(1 for x in wi.get("landmarks", []) if x.get("glb_ready"))
     wi["stats"]["microblocks_ready"] = sum(1 for x in wi.get("microblocks", []) if x.get("glb_ready"))
     wi["generated_at_utc"] = datetime.now(timezone.utc).isoformat()
-    wi_path.write_text(json.dumps(wi, ensure_ascii=False, indent=2), encoding="utf-8")
+    wi_tmp = wi_path.with_suffix(".json.tmp")
+    wi_tmp.write_text(json.dumps(wi, ensure_ascii=False, indent=2), encoding="utf-8")
+    wi_tmp.replace(wi_path)
+
+    if geo_fixes:
+        print(f"[GEO_FIXES] {json.dumps(geo_fixes, ensure_ascii=False)}")
 
     # Đồng bộ trạng thái task từ Drive results/ lên cả Local và Drive
     sync_task_board_state(drive_root)

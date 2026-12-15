@@ -2,7 +2,7 @@
   "project": "DANANG_3D_DIGITAL_TWIN",
   "title": "TP. Đà Nẵng 3D · Bản Sao Số Địa Hình & Đô Thị 2.400 km²",
   "viewer_engine_version": "1.0.0-danang-blendmax",
-  "generated_at_utc": "2026-12-10T08:21:25.336124+00:00",
+  "generated_at_utc": "2026-12-15T15:49:49.798738+00:00",
   "origin": {
     "origin_name": "Tâm Vịnh Đà Nẵng Master Anchor (16.1050°N, 108.1500°E)",
     "origin_wgs84": {
@@ -987,9 +987,10 @@
       "spec_rel": "01_DATA_REFS/research_1to1/cau_rong_spec_1to1.json",
       "status": "ready",
       "glb_ready": true,
-      "glb_url": "./assets/landmarks/cau_rong.glb?v=202612100821",
+      "glb_url": "./assets/landmarks/cau_rong.glb?v=202612151549",
       "foundation_skirt_m": 0.0,
-      "asset_version": 2
+      "asset_version": 17,
+      "yaw_deg": 2.7
     },
     {
       "id": "cau_tran_thi_ly",
@@ -1015,9 +1016,10 @@
       "spec_rel": "01_DATA_REFS/research_1to1/cau_tran_thi_ly_spec_1to1.json",
       "status": "ready",
       "glb_ready": true,
-      "glb_url": "./assets/landmarks/cau_tran_thi_ly.glb?v=202612100821",
+      "glb_url": "./assets/landmarks/cau_tran_thi_ly.glb?v=202612151549",
       "foundation_skirt_m": 0.0,
-      "asset_version": 2
+      "asset_version": 17,
+      "yaw_deg": 6.6
     },
     {
       "id": "cau_song_han",
@@ -1043,9 +1045,10 @@
       "spec_rel": "01_DATA_REFS/research_1to1/cau_song_han_spec_1to1.json",
       "status": "ready",
       "glb_ready": true,
-      "glb_url": "./assets/landmarks/cau_song_han.glb?v=202612100821",
-      "asset_version": 2,
-      "foundation_skirt_m": 0.0
+      "glb_url": "./assets/landmarks/cau_song_han.glb?v=202612151549",
+      "asset_version": 17,
+      "foundation_skirt_m": 0.0,
+      "yaw_deg": 7.9
     },
     {
       "id": "cau_thuan_phuoc",
@@ -1071,9 +1074,10 @@
       "spec_rel": "01_DATA_REFS/research_1to1/cau_thuan_phuoc_spec_1to1.json",
       "status": "ready",
       "glb_ready": true,
-      "glb_url": "./assets/landmarks/cau_thuan_phuoc.glb?v=202612100821",
-      "asset_version": 2,
-      "foundation_skirt_m": 0.0
+      "glb_url": "./assets/landmarks/cau_thuan_phuoc.glb?v=202612151549",
+      "asset_version": 17,
+      "foundation_skirt_m": 0.0,
+      "yaw_deg": 26.8
     },
     {
       "id": "cau_vang_bana",
@@ -1099,9 +1103,9 @@
       "spec_rel": "01_DATA_REFS/research_1to1/cau_vang_bana_spec_1to1.json",
       "status": "ready",
       "glb_ready": true,
-      "glb_url": "./assets/landmarks/cau_vang_bana.glb?v=202612100821",
-      "asset_version": 2,
-      "foundation_skirt_m": 38.4
+      "glb_url": "./assets/landmarks/cau_vang_bana.glb?v=202612151549",
+      "asset_version": 17,
+      "foundation_skirt_m": 0.0
     },
     {
       "id": "lang_phap_bana",
@@ -1127,9 +1131,9 @@
       "spec_rel": "01_DATA_REFS/research_1to1/lang_phap_bana_spec_1to1.json",
       "status": "ready",
       "glb_ready": true,
-      "glb_url": "./assets/landmarks/lang_phap_bana.glb?v=202612100821",
-      "asset_version": 2,
-      "foundation_skirt_m": 56.2
+      "glb_url": "./assets/landmarks/lang_phap_bana.glb?v=202612151549",
+      "asset_version": 17,
+      "foundation_skirt_m": 42.0
     },
     {
       "id": "chua_linh_ung_son_tra",
@@ -1155,9 +1159,9 @@
       "spec_rel": "01_DATA_REFS/research_1to1/chua_linh_ung_son_tra_spec_1to1.json",
       "status": "ready",
       "glb_ready": true,
-      "glb_url": "./assets/landmarks/chua_linh_ung_son_tra.glb?v=202612100821",
-      "asset_version": 2,
-      "foundation_skirt_m": 12.9
+      "glb_url": "./assets/landmarks/chua_linh_ung_son_tra.glb?v=202612151549",
+      "asset_version": 17,
+      "foundation_skirt_m": 0.0
     },
     {
       "id": "hai_van_quan",
@@ -1183,9 +1187,9 @@
       "spec_rel": "01_DATA_REFS/research_1to1/hai_van_quan_spec_1to1.json",
       "status": "ready",
       "glb_ready": true,
-      "glb_url": "./assets/landmarks/hai_van_quan.glb?v=202612100821",
-      "asset_version": 2,
-      "foundation_skirt_m": 28.8
+      "glb_url": "./assets/landmarks/hai_van_quan.glb?v=202612151549",
+      "asset_version": 17,
+      "foundation_skirt_m": 37.1
     },
     {
       "id": "trung_tam_hanh_chinh_danang",
@@ -1211,8 +1215,8 @@
       "spec_rel": "01_DATA_REFS/research_1to1/trung_tam_hanh_chinh_danang_spec_1to1.json",
       "status": "ready",
       "glb_ready": true,
-      "glb_url": "./assets/landmarks/trung_tam_hanh_chinh_danang.glb?v=202612100821",
-      "asset_version": 2,
+      "glb_url": "./assets/landmarks/trung_tam_hanh_chinh_danang.glb?v=202612151549",
+      "asset_version": 17,
       "foundation_skirt_m": 0.0
     },
     {
@@ -1239,9 +1243,9 @@
       "spec_rel": "01_DATA_REFS/research_1to1/wyndham_soleil_my_khe_spec_1to1.json",
       "status": "ready",
       "glb_ready": true,
-      "glb_url": "./assets/landmarks/wyndham_soleil_my_khe.glb?v=202612100821",
-      "asset_version": 2,
-      "foundation_skirt_m": 13.8
+      "glb_url": "./assets/landmarks/wyndham_soleil_my_khe.glb?v=202612151549",
+      "asset_version": 17,
+      "foundation_skirt_m": 0.0
     },
     {
       "id": "novotel_han_river",
@@ -1267,8 +1271,8 @@
       "spec_rel": "01_DATA_REFS/research_1to1/novotel_han_river_spec_1to1.json",
       "status": "ready",
       "glb_ready": true,
-      "glb_url": "./assets/landmarks/novotel_han_river.glb?v=202612100821",
-      "asset_version": 1,
+      "glb_url": "./assets/landmarks/novotel_han_river.glb?v=202612151549",
+      "asset_version": 17,
       "foundation_skirt_m": 0.0
     },
     {
@@ -1295,8 +1299,8 @@
       "spec_rel": "01_DATA_REFS/research_1to1/sun_wheel_asia_park_spec_1to1.json",
       "status": "ready",
       "glb_ready": true,
-      "glb_url": "./assets/landmarks/sun_wheel_asia_park.glb?v=202612100821",
-      "asset_version": 2,
+      "glb_url": "./assets/landmarks/sun_wheel_asia_park.glb?v=202612151549",
+      "asset_version": 17,
       "foundation_skirt_m": 0.0
     },
     {
@@ -1323,9 +1327,9 @@
       "spec_rel": "01_DATA_REFS/research_1to1/ngu_hanh_son_thuy_son_spec_1to1.json",
       "status": "ready",
       "glb_ready": true,
-      "glb_url": "./assets/landmarks/ngu_hanh_son_thuy_son.glb?v=202612100821",
-      "asset_version": 2,
-      "foundation_skirt_m": 20.9
+      "glb_url": "./assets/landmarks/ngu_hanh_son_thuy_son.glb?v=202612151549",
+      "asset_version": 17,
+      "foundation_skirt_m": 19.2
     },
     {
       "id": "san_bay_quoc_te_danang",
@@ -1351,9 +1355,9 @@
       "spec_rel": "01_DATA_REFS/research_1to1/san_bay_quoc_te_danang_spec_1to1.json",
       "status": "ready",
       "glb_ready": true,
-      "glb_url": "./assets/landmarks/san_bay_quoc_te_danang.glb?v=202612100821",
-      "asset_version": 1,
-      "foundation_skirt_m": 13.1
+      "glb_url": "./assets/landmarks/san_bay_quoc_te_danang.glb?v=202612151549",
+      "asset_version": 17,
+      "foundation_skirt_m": 0.0
     },
     {
       "id": "bao_tang_cham_nha_tho_con_ga",
@@ -1379,8 +1383,8 @@
       "spec_rel": "01_DATA_REFS/research_1to1/bao_tang_cham_nha_tho_con_ga_spec_1to1.json",
       "status": "ready",
       "glb_ready": true,
-      "glb_url": "./assets/landmarks/bao_tang_cham_nha_tho_con_ga.glb?v=202612100821",
-      "asset_version": 1,
+      "glb_url": "./assets/landmarks/bao_tang_cham_nha_tho_con_ga.glb?v=202612151549",
+      "asset_version": 17,
       "foundation_skirt_m": 0.0
     },
     {
@@ -1388,11 +1392,11 @@
       "name": "Cảng Tiên Sa, Hải đăng & Đỉnh Bàn Cờ",
       "category": "heritage_infra",
       "tile_id": "T_E01_N00",
-      "lat": 16.1215,
-      "lon": 108.25,
-      "x": 10695.08,
-      "ground_y": 337.65,
-      "z": -1836.85,
+      "lat": 16.1203,
+      "lon": 108.2209,
+      "x": 7582.81,
+      "ground_y": 0.05,
+      "z": -1703.25,
       "height_m": 28.0,
       "span_m": [
         260.0,
@@ -1407,9 +1411,9 @@
       "spec_rel": "01_DATA_REFS/research_1to1/cang_tien_sa_hai_dang_son_tra_spec_1to1.json",
       "status": "ready",
       "glb_ready": true,
-      "glb_url": "./assets/landmarks/cang_tien_sa_hai_dang_son_tra.glb?v=202612100821",
-      "asset_version": 1,
-      "foundation_skirt_m": 47.4
+      "glb_url": "./assets/landmarks/cang_tien_sa_hai_dang_son_tra.glb?v=202612151549",
+      "asset_version": 17,
+      "foundation_skirt_m": 0.0
     },
     {
       "id": "cau_nguyen_van_troi",
@@ -1435,9 +1439,10 @@
       "spec_rel": "01_DATA_REFS/research_1to1/cau_nguyen_van_troi_spec_1to1.json",
       "status": "ready",
       "glb_ready": true,
-      "glb_url": "./assets/landmarks/cau_nguyen_van_troi.glb?v=202612100821",
-      "asset_version": 1,
-      "foundation_skirt_m": 0.0
+      "glb_url": "./assets/landmarks/cau_nguyen_van_troi.glb?v=202612151549",
+      "asset_version": 17,
+      "foundation_skirt_m": 0.0,
+      "yaw_deg": 6.0
     },
     {
       "id": "cap_treo_bana",
@@ -1463,9 +1468,9 @@
       "spec_rel": "01_DATA_REFS/research_1to1/cap_treo_bana_spec_1to1.json",
       "status": "ready",
       "glb_ready": true,
-      "glb_url": "./assets/landmarks/cap_treo_bana.glb?v=202612100821",
-      "asset_version": 1,
-      "foundation_skirt_m": 33.1
+      "glb_url": "./assets/landmarks/cap_treo_bana.glb?v=202612151549",
+      "asset_version": 17,
+      "foundation_skirt_m": 40.9
     },
     {
       "id": "lau_dai_mat_trang_bana",
@@ -1491,9 +1496,9 @@
       "spec_rel": "01_DATA_REFS/research_1to1/lau_dai_mat_trang_bana_spec_1to1.json",
       "status": "ready",
       "glb_ready": true,
-      "glb_url": "./assets/landmarks/lau_dai_mat_trang_bana.glb?v=202612100821",
-      "asset_version": 1,
-      "foundation_skirt_m": 50.4
+      "glb_url": "./assets/landmarks/lau_dai_mat_trang_bana.glb?v=202612151549",
+      "asset_version": 16,
+      "foundation_skirt_m": 42.0
     },
     {
       "id": "thanh_dien_hai_cho_han",
@@ -1519,9 +1524,9 @@
       "spec_rel": "01_DATA_REFS/research_1to1/thanh_dien_hai_cho_han_spec_1to1.json",
       "status": "ready",
       "glb_ready": true,
-      "glb_url": "./assets/landmarks/thanh_dien_hai_cho_han.glb?v=202612100821",
-      "asset_version": 1,
-      "foundation_skirt_m": 8.5
+      "glb_url": "./assets/landmarks/thanh_dien_hai_cho_han.glb?v=202612151549",
+      "asset_version": 17,
+      "foundation_skirt_m": 0.0
     },
     {
       "id": "m_landmark_times_square",
@@ -1547,8 +1552,8 @@
       "spec_rel": "01_DATA_REFS/research_1to1/m_landmark_times_square_spec_1to1.json",
       "status": "ready",
       "glb_ready": true,
-      "glb_url": "./assets/landmarks/m_landmark_times_square.glb?v=202612100821",
-      "asset_version": 1,
+      "glb_url": "./assets/landmarks/m_landmark_times_square.glb?v=202612151549",
+      "asset_version": 17,
       "foundation_skirt_m": 0.0
     },
     {
@@ -1556,11 +1561,11 @@
       "name": "Cảng Nước Sâu Liên Chiểu (Chân Đèo Hải Vân)",
       "category": "heritage_infra",
       "tile_id": "T_E00_N00",
-      "lat": 16.143,
-      "lon": 108.133,
-      "x": -1818.16,
-      "ground_y": 94.47,
-      "z": -4230.55,
+      "lat": 16.1365,
+      "lon": 108.136,
+      "x": -1497.31,
+      "ground_y": 0.05,
+      "z": -3506.84,
       "height_m": 35.0,
       "span_m": [
         680.0,
@@ -1575,9 +1580,9 @@
       "spec_rel": "01_DATA_REFS/research_1to1/cang_lien_chieu_spec_1to1.json",
       "status": "ready",
       "glb_ready": true,
-      "glb_url": "./assets/landmarks/cang_lien_chieu.glb?v=202612100821",
-      "asset_version": 1,
-      "foundation_skirt_m": 80.8
+      "glb_url": "./assets/landmarks/cang_lien_chieu.glb?v=202612151549",
+      "asset_version": 17,
+      "foundation_skirt_m": 0.0
     },
     {
       "id": "nut_giao_nga_ba_hue",
@@ -1603,9 +1608,10 @@
       "spec_rel": "01_DATA_REFS/research_1to1/nut_giao_nga_ba_hue_spec_1to1.json",
       "status": "ready",
       "glb_ready": true,
-      "glb_url": "./assets/landmarks/nut_giao_nga_ba_hue.glb?v=202612100821",
+      "glb_url": "./assets/landmarks/nut_giao_nga_ba_hue.glb?v=202612151549",
       "foundation_skirt_m": 0.0,
-      "asset_version": 2
+      "asset_version": 16,
+      "yaw_deg": 0.0
     },
     {
       "id": "cau_tuyen_son",
@@ -1631,9 +1637,10 @@
       "spec_rel": "01_DATA_REFS/research_1to1/cau_tuyen_son_spec_1to1.json",
       "status": "ready",
       "glb_ready": true,
-      "glb_url": "./assets/landmarks/cau_tuyen_son.glb?v=202612100821",
+      "glb_url": "./assets/landmarks/cau_tuyen_son.glb?v=202612151549",
       "foundation_skirt_m": 0.0,
-      "asset_version": 1
+      "asset_version": 16,
+      "yaw_deg": 10.0
     },
     {
       "id": "cau_vom_don_ca_haivan",
@@ -1659,20 +1666,21 @@
       "spec_rel": "01_DATA_REFS/research_1to1/cau_vom_don_ca_haivan_spec_1to1.json",
       "status": "ready",
       "glb_ready": true,
-      "glb_url": "./assets/landmarks/cau_vom_don_ca_haivan.glb?v=202612100821",
+      "glb_url": "./assets/landmarks/cau_vom_don_ca_haivan.glb?v=202612151549",
       "foundation_skirt_m": 0.0,
-      "asset_version": 2
+      "asset_version": 16,
+      "yaw_deg": 0.0
     },
     {
       "id": "intercontinental_son_tra",
       "name": "Quần Thể InterContinental Danang Sun Peninsula (Bãi Bắc)",
       "category": "bana_sontra_haivan",
       "tile_id": "T_E02_N00",
-      "lat": 16.1195,
-      "lon": 108.3035,
-      "x": 16416.94,
-      "ground_y": 211.29,
-      "z": -1614.19,
+      "lat": 16.123583,
+      "lon": 108.308,
+      "x": 16898.22,
+      "ground_y": 4.53,
+      "z": -2068.78,
       "height_m": 32.0,
       "span_m": [
         420.0,
@@ -1687,9 +1695,9 @@
       "spec_rel": "01_DATA_REFS/research_1to1/intercontinental_son_tra_spec_1to1.json",
       "status": "ready",
       "glb_ready": true,
-      "glb_url": "./assets/landmarks/intercontinental_son_tra.glb?v=202612100821",
-      "foundation_skirt_m": 133.6,
-      "asset_version": 1
+      "glb_url": "./assets/landmarks/intercontinental_son_tra.glb?v=202612151549",
+      "foundation_skirt_m": 0.0,
+      "asset_version": 17
     },
     {
       "id": "dinh_ban_co_tram_rada",
@@ -1715,9 +1723,9 @@
       "spec_rel": "01_DATA_REFS/research_1to1/dinh_ban_co_tram_rada_spec_1to1.json",
       "status": "ready",
       "glb_ready": true,
-      "glb_url": "./assets/landmarks/dinh_ban_co_tram_rada.glb?v=202612100821",
-      "foundation_skirt_m": 28.3,
-      "asset_version": 1
+      "glb_url": "./assets/landmarks/dinh_ban_co_tram_rada.glb?v=202612151549",
+      "foundation_skirt_m": 39.6,
+      "asset_version": 16
     },
     {
       "id": "furama_ariyana_my_khe",
@@ -1743,9 +1751,9 @@
       "spec_rel": "01_DATA_REFS/research_1to1/furama_ariyana_my_khe_spec_1to1.json",
       "status": "ready",
       "glb_ready": true,
-      "glb_url": "./assets/landmarks/furama_ariyana_my_khe.glb?v=202612100821",
-      "foundation_skirt_m": 11.9,
-      "asset_version": 1
+      "glb_url": "./assets/landmarks/furama_ariyana_my_khe.glb?v=202612151549",
+      "foundation_skirt_m": 0.0,
+      "asset_version": 16
     },
     {
       "id": "hilton_azura_song_han",
@@ -1771,9 +1779,9 @@
       "spec_rel": "01_DATA_REFS/research_1to1/hilton_azura_song_han_spec_1to1.json",
       "status": "ready",
       "glb_ready": true,
-      "glb_url": "./assets/landmarks/hilton_azura_song_han.glb?v=202612100821",
-      "foundation_skirt_m": 11.0,
-      "asset_version": 1
+      "glb_url": "./assets/landmarks/hilton_azura_song_han.glb?v=202612151549",
+      "foundation_skirt_m": 0.0,
+      "asset_version": 16
     },
     {
       "id": "filmore_the_royal_bach_dang",
@@ -1799,9 +1807,9 @@
       "spec_rel": "01_DATA_REFS/research_1to1/filmore_the_royal_bach_dang_spec_1to1.json",
       "status": "ready",
       "glb_ready": true,
-      "glb_url": "./assets/landmarks/filmore_the_royal_bach_dang.glb?v=202612100821",
+      "glb_url": "./assets/landmarks/filmore_the_royal_bach_dang.glb?v=202612151549",
       "foundation_skirt_m": 0.0,
-      "asset_version": 1
+      "asset_version": 16
     },
     {
       "id": "svd_hoa_xuan_cung_the_thao",
@@ -1827,9 +1835,9 @@
       "spec_rel": "01_DATA_REFS/research_1to1/svd_hoa_xuan_cung_the_thao_spec_1to1.json",
       "status": "ready",
       "glb_ready": true,
-      "glb_url": "./assets/landmarks/svd_hoa_xuan_cung_the_thao.glb?v=202612100821",
-      "foundation_skirt_m": 9.5,
-      "asset_version": 1
+      "glb_url": "./assets/landmarks/svd_hoa_xuan_cung_the_thao.glb?v=202612151549",
+      "foundation_skirt_m": 0.0,
+      "asset_version": 16
     },
     {
       "id": "ga_danang_cho_con",
@@ -1855,9 +1863,9 @@
       "spec_rel": "01_DATA_REFS/research_1to1/ga_danang_cho_con_spec_1to1.json",
       "status": "ready",
       "glb_ready": true,
-      "glb_url": "./assets/landmarks/ga_danang_cho_con.glb?v=202612100821",
+      "glb_url": "./assets/landmarks/ga_danang_cho_con.glb?v=202612151549",
       "foundation_skirt_m": 0.0,
-      "asset_version": 1
+      "asset_version": 17
     },
     {
       "id": "ham_hai_van_cua_nam",
@@ -1883,9 +1891,9 @@
       "spec_rel": "01_DATA_REFS/research_1to1/ham_hai_van_cua_nam_spec_1to1.json",
       "status": "ready",
       "glb_ready": true,
-      "glb_url": "./assets/landmarks/ham_hai_van_cua_nam.glb?v=202612100821",
-      "foundation_skirt_m": 36.3,
-      "asset_version": 1
+      "glb_url": "./assets/landmarks/ham_hai_van_cua_nam.glb?v=202612151549",
+      "foundation_skirt_m": 42.0,
+      "asset_version": 17
     },
     {
       "id": "nui_than_tai_suoi_mo",
@@ -1911,20 +1919,20 @@
       "spec_rel": "01_DATA_REFS/research_1to1/nui_than_tai_suoi_mo_spec_1to1.json",
       "status": "ready",
       "glb_ready": true,
-      "glb_url": "./assets/landmarks/nui_than_tai_suoi_mo.glb?v=202612100821",
+      "glb_url": "./assets/landmarks/nui_than_tai_suoi_mo.glb?v=202612151549",
       "foundation_skirt_m": 0.0,
-      "asset_version": 1
+      "asset_version": 16
     },
     {
       "id": "chua_quan_the_am_hoa_hai",
       "name": "Chùa Quán Thế Âm & Bảo Tàng Phật Giáo Ngũ Hành Sơn",
       "category": "heritage_infra",
       "tile_id": "T_E01_S01",
-      "lat": 16.0002,
-      "lon": 108.2562,
-      "x": 11358.17,
-      "ground_y": 42.44,
-      "z": 11663.21,
+      "lat": 16.000933,
+      "lon": 108.25405,
+      "x": 11128.23,
+      "ground_y": 3.49,
+      "z": 11581.62,
       "height_m": 28.0,
       "span_m": [
         175.0,
@@ -1939,9 +1947,9 @@
       "spec_rel": "01_DATA_REFS/research_1to1/chua_quan_the_am_hoa_hai_spec_1to1.json",
       "status": "ready",
       "glb_ready": true,
-      "glb_url": "./assets/landmarks/chua_quan_the_am_hoa_hai.glb?v=202612100821",
-      "foundation_skirt_m": 43.2,
-      "asset_version": 1
+      "glb_url": "./assets/landmarks/chua_quan_the_am_hoa_hai.glb?v=202612151549",
+      "foundation_skirt_m": 0.0,
+      "asset_version": 16
     },
     {
       "id": "cong_vien_bien_dong_au_co",
@@ -1967,9 +1975,9 @@
       "spec_rel": "01_DATA_REFS/research_1to1/cong_vien_bien_dong_au_co_spec_1to1.json",
       "status": "ready",
       "glb_ready": true,
-      "glb_url": "./assets/landmarks/cong_vien_bien_dong_au_co.glb?v=202612100821",
+      "glb_url": "./assets/landmarks/cong_vien_bien_dong_au_co.glb?v=202612151549",
       "foundation_skirt_m": 0.0,
-      "asset_version": 1
+      "asset_version": 17
     }
   ],
   "microblocks": [
@@ -1989,10 +1997,10 @@
         "z_max": 4841.03
       },
       "description": "Cốt lõi phố trung tâm bờ Tây Sông Hàn, Chợ Hàn, Bảo tàng Chăm, đầu Cầu Rồng.",
-      "glb_url": "./assets/microblocks/MB_DN_BACH_DANG.glb?v=202612100821",
+      "glb_url": "./assets/microblocks/MB_DN_BACH_DANG.glb?v=202612151549",
       "status": "ready",
       "glb_ready": true,
-      "asset_version": 1
+      "asset_version": 16
     },
     {
       "block_id": "MB_DN_HAI_CHAU_CBD",
@@ -2010,10 +2018,10 @@
         "z_max": 3616.73
       },
       "description": "Quần thể công trình cao tầng, trụ sở UBND và quảng trường bờ Tây sông Hàn.",
-      "glb_url": "./assets/microblocks/MB_DN_HAI_CHAU_CBD.glb?v=202612100821",
+      "glb_url": "./assets/microblocks/MB_DN_HAI_CHAU_CBD.glb?v=202612151549",
       "status": "ready",
       "glb_ready": true,
-      "asset_version": 1
+      "asset_version": 16
     },
     {
       "block_id": "MB_DN_MY_KHE",
@@ -2031,10 +2039,10 @@
         "z_max": 4674.09
       },
       "description": "Mặt tiền khách sạn biển, quảng trường Công viên Biển Đông, dải cát trắng Mỹ Khê.",
-      "glb_url": "./assets/microblocks/MB_DN_MY_KHE.glb?v=202612100821",
+      "glb_url": "./assets/microblocks/MB_DN_MY_KHE.glb?v=202612151549",
       "status": "ready",
       "glb_ready": true,
-      "asset_version": 1
+      "asset_version": 16
     },
     {
       "block_id": "MB_DN_SON_TRA_CHUA",
@@ -2052,10 +2060,10 @@
         "z_max": 1023.2
       },
       "description": "Sườn núi ven biển Sơn Trà, cung đường Hoàng Sa uốn lượn và quần thể Chùa Linh Ứng.",
-      "glb_url": "./assets/microblocks/MB_DN_SON_TRA_CHUA.glb?v=202612100821",
+      "glb_url": "./assets/microblocks/MB_DN_SON_TRA_CHUA.glb?v=202612151549",
       "status": "ready",
       "glb_ready": true,
-      "asset_version": 1
+      "asset_version": 17
     },
     {
       "block_id": "MB_DN_BANA_PEAK",
@@ -2073,10 +2081,10 @@
         "z_max": 12608.25
       },
       "description": "Tuyến cáp treo lên đỉnh Núi Chúa, cụm Làng Pháp, hầm rượu Debay và Vườn Thiên Thai.",
-      "glb_url": "./assets/microblocks/MB_DN_BANA_PEAK.glb?v=202612100821",
+      "glb_url": "./assets/microblocks/MB_DN_BANA_PEAK.glb?v=202612151549",
       "status": "ready",
       "glb_ready": true,
-      "asset_version": 1
+      "asset_version": 17
     },
     {
       "block_id": "MB_DN_HAI_VAN_PASS",
@@ -2094,10 +2102,10 @@
         "z_max": -8741.45
       },
       "description": "Cung đèo khúc khuỷu Bắc-Nam, cửa ải Hải Vân Quan và tuyến đường sắt xuyên đèo.",
-      "glb_url": "./assets/microblocks/MB_DN_HAI_VAN_PASS.glb?v=202612100821",
+      "glb_url": "./assets/microblocks/MB_DN_HAI_VAN_PASS.glb?v=202612151549",
       "status": "ready",
       "glb_ready": true,
-      "asset_version": 1
+      "asset_version": 17
     },
     {
       "block_id": "MB_DN_NGU_HANH_SON",
@@ -2115,10 +2123,10 @@
         "z_max": 11873.93
       },
       "description": "Cụm núi đá cẩm thạch Thủy Sơn, Mộc Sơn, Hỏa Sơn, chùa chiền và phố đá mỹ nghệ.",
-      "glb_url": "./assets/microblocks/MB_DN_NGU_HANH_SON.glb?v=202612100821",
+      "glb_url": "./assets/microblocks/MB_DN_NGU_HANH_SON.glb?v=202612151549",
       "status": "ready",
       "glb_ready": true,
-      "asset_version": 1
+      "asset_version": 17
     },
     {
       "block_id": "MB_DN_NGUYEN_TAT_THANH",
@@ -2136,10 +2144,10 @@
         "z_max": 2614.97
       },
       "description": "Khu đô thị vịnh biển Xuân Hà – Thuận Phước và cửa sông Hàn ra vịnh.",
-      "glb_url": "./assets/microblocks/MB_DN_NGUYEN_TAT_THANH.glb?v=202612100821",
+      "glb_url": "./assets/microblocks/MB_DN_NGUYEN_TAT_THANH.glb?v=202612151549",
       "status": "ready",
       "glb_ready": true,
-      "asset_version": 1
+      "asset_version": 17
     },
     {
       "block_id": "MB_DN_TRAN_HUNG_DAO",
@@ -2157,10 +2165,10 @@
         "z_max": 5197.18
       },
       "description": "Tuyến đi bộ bờ Đông sông Hàn, Cầu Tình Yêu, tượng Cá Chép Hóa Rồng và dãy khách sạn mặt sông.",
-      "glb_url": "./assets/microblocks/MB_DN_TRAN_HUNG_DAO.glb?v=202612100821",
+      "glb_url": "./assets/microblocks/MB_DN_TRAN_HUNG_DAO.glb?v=202612151549",
       "status": "ready",
       "glb_ready": true,
-      "asset_version": 1
+      "asset_version": 17
     },
     {
       "block_id": "MB_DN_NON_NUOC_RESORT",
@@ -2178,10 +2186,10 @@
         "z_max": 10850.29
       },
       "description": "Chuỗi khu nghỉ dưỡng 5 sao ven biển Non Nước, biệt thự mái ngói hướng biển và hàng dừa.",
-      "glb_url": "./assets/microblocks/MB_DN_NON_NUOC_RESORT.glb?v=202612100821",
+      "glb_url": "./assets/microblocks/MB_DN_NON_NUOC_RESORT.glb?v=202612151549",
       "status": "ready",
       "glb_ready": true,
-      "asset_version": 1
+      "asset_version": 17
     },
     {
       "block_id": "MB_DN_HOA_XUAN_RIVER",
@@ -2199,10 +2207,10 @@
         "z_max": 10127.04
       },
       "description": "Khu đô thị quy hoạch bàn cờ trên bán đảo Hòa Xuân, Sân vận động Hòa Xuân và cầu Hòa Xuân.",
-      "glb_url": "./assets/microblocks/MB_DN_HOA_XUAN_RIVER.glb?v=202612100821",
+      "glb_url": "./assets/microblocks/MB_DN_HOA_XUAN_RIVER.glb?v=202612151549",
       "status": "ready",
       "glb_ready": true,
-      "asset_version": 2
+      "asset_version": 17
     },
     {
       "block_id": "MB_DN_LIEN_CHIEU_BAY",
@@ -2220,10 +2228,10 @@
         "z_max": -3730.55
       },
       "description": "Mũi đất chân Đèo Hải Vân phía Nam, đê chắn sóng cảng Liên Chiểu và mặt vịnh nước sâu.",
-      "glb_url": "./assets/microblocks/MB_DN_LIEN_CHIEU_BAY.glb?v=202612100821",
+      "glb_url": "./assets/microblocks/MB_DN_LIEN_CHIEU_BAY.glb?v=202612151549",
       "status": "ready",
       "glb_ready": true,
-      "asset_version": 2
+      "asset_version": 17
     },
     {
       "block_id": "MB_DN_AN_THUONG_PHOBIEN",
@@ -2241,10 +2249,10 @@
         "z_max": 6343.5
       },
       "description": "Mạng lưới phố du lịch An Thượng 1–4, dãy boutique hotel, quán café biển và đại lộ Võ Nguyên Giáp.",
-      "glb_url": "./assets/microblocks/MB_DN_AN_THUONG_PHOBIEN.glb?v=202612100821",
+      "glb_url": "./assets/microblocks/MB_DN_AN_THUONG_PHOBIEN.glb?v=202612151549",
       "status": "ready",
       "glb_ready": true,
-      "asset_version": 1
+      "asset_version": 16
     },
     {
       "block_id": "MB_DN_THUAN_PHUOC_WEST",
@@ -2262,10 +2270,10 @@
         "z_max": 2726.28
       },
       "description": "Đầu cầu Thuận Phước phía Hải Châu, công viên bến du thuyền và phố thương mại ven vịnh.",
-      "glb_url": "./assets/microblocks/MB_DN_THUAN_PHUOC_WEST.glb?v=202612100821",
+      "glb_url": "./assets/microblocks/MB_DN_THUAN_PHUOC_WEST.glb?v=202612151549",
       "status": "ready",
       "glb_ready": true,
-      "asset_version": 1
+      "asset_version": 16
     },
     {
       "block_id": "MB_DN_SON_TRA_BAI_BAC",
@@ -2283,10 +2291,10 @@
         "z_max": -1114.19
       },
       "description": "Vòng cung vịnh Bãi Bắc núi rừng Sơn Trà dốc đứng tiếp giáp mặt biển trong xanh.",
-      "glb_url": "./assets/microblocks/MB_DN_SON_TRA_BAI_BAC.glb?v=202612100821",
+      "glb_url": "./assets/microblocks/MB_DN_SON_TRA_BAI_BAC.glb?v=202612151549",
       "status": "ready",
       "glb_ready": true,
-      "asset_version": 1
+      "asset_version": 16
     },
     {
       "block_id": "MB_DN_SON_TRA_MUI_NGHE",
@@ -2304,10 +2312,10 @@
         "z_max": -279.25
       },
       "description": "Ghềnh đá tự nhiên hình sư tử vươn ra Biển Đông tại cực Đông bán đảo Sơn Trà.",
-      "glb_url": "./assets/microblocks/MB_DN_SON_TRA_MUI_NGHE.glb?v=202612100821",
+      "glb_url": "./assets/microblocks/MB_DN_SON_TRA_MUI_NGHE.glb?v=202612151549",
       "status": "ready",
       "glb_ready": true,
-      "asset_version": 1
+      "asset_version": 16
     },
     {
       "block_id": "MB_DN_CAM_LE_BRIDGE",
@@ -2325,10 +2333,10 @@
         "z_max": 10293.95
       },
       "description": "Nút giao cầu Cẩm Lệ bắc qua sông Cẩm Lệ nối Cẩm Lệ – Hòa Vang với khu dân cư hai bờ.",
-      "glb_url": "./assets/microblocks/MB_DN_CAM_LE_BRIDGE.glb?v=202612100821",
+      "glb_url": "./assets/microblocks/MB_DN_CAM_LE_BRIDGE.glb?v=202612151549",
       "status": "ready",
       "glb_ready": true,
-      "asset_version": 1
+      "asset_version": 16
     },
     {
       "block_id": "MB_DN_HOA_KHANH_TECH",
@@ -2346,10 +2354,10 @@
         "z_max": 3950.63
       },
       "description": "Khu công nghiệp, nhà xưởng quy mô lớn, đại học Bách Khoa và trục Nguyễn Lương Bằng.",
-      "glb_url": "./assets/microblocks/MB_DN_HOA_KHANH_TECH.glb?v=202612100821",
+      "glb_url": "./assets/microblocks/MB_DN_HOA_KHANH_TECH.glb?v=202612151549",
       "status": "ready",
       "glb_ready": true,
-      "asset_version": 1
+      "asset_version": 16
     },
     {
       "block_id": "MB_DN_HOA_TRUNG_LAKE",
@@ -2367,10 +2375,10 @@
         "z_max": 3394.12
       },
       "description": "Hồ thủy lợi nhân tạo giữa đồi cỏ xanh mướt và tuyến đường lên Hòa Bắc – Bà Nà.",
-      "glb_url": "./assets/microblocks/MB_DN_HOA_TRUNG_LAKE.glb?v=202612100821",
+      "glb_url": "./assets/microblocks/MB_DN_HOA_TRUNG_LAKE.glb?v=202612151549",
       "status": "ready",
       "glb_ready": true,
-      "asset_version": 1
+      "asset_version": 16
     },
     {
       "block_id": "MB_DN_DONG_NGHE_VALLEY",
@@ -2388,10 +2396,10 @@
         "z_max": 15968.01
       },
       "description": "Lòng hồ Đồng Nghệ uốn lượn giữa dãy núi Hòa Vang phía Tây Nam thành phố.",
-      "glb_url": "./assets/microblocks/MB_DN_DONG_NGHE_VALLEY.glb?v=202612100821",
+      "glb_url": "./assets/microblocks/MB_DN_DONG_NGHE_VALLEY.glb?v=202612151549",
       "status": "ready",
       "glb_ready": true,
-      "asset_version": 1
+      "asset_version": 16
     },
     {
       "block_id": "MB_DN_HAI_VAN_NORTH_CURVE",
@@ -2409,10 +2417,10 @@
         "z_max": -9799.46
       },
       "description": "Đoạn đèo Hải Vân khúc khuỷu hướng vịnh Lăng Cô với cầu đường sắt cổ ẩn dưới tán rừng.",
-      "glb_url": "./assets/microblocks/MB_DN_HAI_VAN_NORTH_CURVE.glb?v=202612100821",
+      "glb_url": "./assets/microblocks/MB_DN_HAI_VAN_NORTH_CURVE.glb?v=202612151549",
       "status": "ready",
       "glb_ready": true,
-      "asset_version": 1
+      "asset_version": 16
     },
     {
       "block_id": "MB_DN_THANG_LONG_RIVERWALK",
@@ -2430,10 +2438,10 @@
         "z_max": 7233.8
       },
       "description": "Dải công viên cây xanh, biệt thự đảo Cồn Dầu và bờ kè sông Hàn khu vực Hòa Cường Nam.",
-      "glb_url": "./assets/microblocks/MB_DN_THANG_LONG_RIVERWALK.glb?v=202612100821",
+      "glb_url": "./assets/microblocks/MB_DN_THANG_LONG_RIVERWALK.glb?v=202612151549",
       "status": "ready",
       "glb_ready": true,
-      "asset_version": 1
+      "asset_version": 16
     }
   ],
   "camera_presets": [

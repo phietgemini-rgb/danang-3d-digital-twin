@@ -165,6 +165,20 @@ function classifyImageRoles(gltf) {
   return roles;
 }
 
+function computeRoleMaxDim(roleSet, kind, imgCount) {
+  const isPureDataMap =
+    (roleSet.has('normal') || roleSet.has('metallicRoughness') || roleSet.has('occlusion')) &&
+    !roleSet.has('baseColor') &&
+    !roleSet.has('emissive');
+  if (imgCount >= 48 || kind === 'microblock') {
+    return isPureDataMap ? 256 : 512;
+  }
+  if (imgCount >= 24) {
+    return isPureDataMap ? 384 : 768;
+  }
+  return isPureDataMap ? 512 : 1024;
+}
+
 async function optimizeImage(buf, mimeType, roleSet, maxDim) {
   const isDataMap = roleSet.has('normal') || roleSet.has('metallicRoughness') || roleSet.has('occlusion');
   const img = sharp(buf, { failOnError: false });
@@ -198,10 +212,10 @@ async function optimizeImage(buf, mimeType, roleSet, maxDim) {
     return { buf, mimeType: mimeType || 'image/png' };
   }
 
-  // Color map (baseColor / emissive) without real alpha -> high quality JPEG 4:4:4
+  // Color map (baseColor / emissive) without real alpha -> JPEG Q86 4:4:4
   const jpgBuf = await pipeline
     .removeAlpha()
-    .jpeg({ quality: 88, chromaSubsampling: '4:4:4', mozjpeg: true })
+    .jpeg({ quality: 86, chromaSubsampling: '4:4:4', mozjpeg: true })
     .toBuffer();
 
   if (jpgBuf.length < buf.length || needResize) {
@@ -309,10 +323,10 @@ function encodePrimitiveDraco(encoderModule, gltf, bin, pr, defaultPosBits = 17)
 
 async function processOneFile(encoderModule, job) {
   const { filePath, kind } = job;
-  const maxDim = kind === 'landmark' ? 2048 : 1024;
   const defaultPosBits = kind === 'tile' ? 18 : kind === 'microblock' ? 17 : kind === 'traffic' ? 16 : 15;
 
   const { gltf, bin, origSize } = parseGlb(filePath);
+  const imgCount = (gltf.images || []).length;
   if ((gltf.extensionsUsed || []).includes('KHR_draco_mesh_compression') && !job.force) {
     return { filePath, skipped: true, reason: 'already_draco', origSize, newSize: origSize };
   }
@@ -451,10 +465,20 @@ async function processOneFile(encoderModule, job) {
   }
 
   // Ensure Draco-encoded attribute accessors match float32 decoded output
+  let existingDracoCount = 0;
   for (const m of meshes) {
     for (const pr of m.primitives || []) {
       const enc = dracoResults.get(pr);
-      if (!enc) continue;
+      if (!enc) {
+        const extDraco = pr.extensions && pr.extensions.KHR_draco_mesh_compression;
+        if (extDraco && extDraco.bufferView !== undefined) {
+          if (oldToNewBv.has(extDraco.bufferView)) {
+            extDraco.bufferView = oldToNewBv.get(extDraco.bufferView);
+          }
+          existingDracoCount++;
+        }
+        continue;
+      }
       for (const [attrName, accIdx] of Object.entries(pr.attributes || {})) {
         if (enc.attrMap[attrName] !== undefined) {
           const acc = gltf.accessors[accIdx];
@@ -497,7 +521,8 @@ async function processOneFile(encoderModule, job) {
     origImgBytes += origBuf.length;
 
     const roleSet = imageRoles.get(i) || new Set();
-    const opt = await optimizeImage(origBuf, im.mimeType, roleSet, maxDim);
+    const roleMaxDim = computeRoleMaxDim(roleSet, kind, imgCount);
+    const opt = await optimizeImage(origBuf, im.mimeType, roleSet, roleMaxDim);
     const hash = crypto.createHash('sha256').update(opt.buf).digest('hex');
 
     let newBvIdx = imgHashToBv.get(hash);
@@ -512,7 +537,7 @@ async function processOneFile(encoderModule, job) {
 
   gltf.bufferViews = newBufferViews;
 
-  if (dracoCount > 0) {
+  if (dracoCount > 0 || existingDracoCount > 0) {
     const used = new Set(gltf.extensionsUsed || []);
     used.add('KHR_draco_mesh_compression');
     gltf.extensionsUsed = Array.from(used);
