@@ -2,8 +2,8 @@
 
 Bản sao số 3D toàn bộ thành phố **Đà Nẵng** (`60 × 40 km`), bao gồm **Bán đảo Sơn Trà**, **Bà Nà Hills – Đỉnh Núi Chúa**, **Đèo Hải Vân**, **Ngũ Hành Sơn**, **Sông Hàn**, **Vịnh Đà Nẵng** và vùng đồng bằng – đồi núi **Hòa Vang**.
 
-- **Web 3D Viewer (GitHub Pages):** https://aiswavietnam-lab.github.io/danang-3d-digital-twin/
-- **Kho lưu trữ nguồn:** https://github.com/aiswavietnam-lab/danang-3d-digital-twin
+- **Web 3D Viewer (GitHub Pages):** https://phietgemini-rgb.github.io/danang-3d-digital-twin/
+- **Kho lưu trữ nguồn:** https://github.com/phietgemini-rgb/danang-3d-digital-twin
 
 ![Tổng quan 8 góc nhìn Đà Nẵng 3D](./assets/previews/DANANG_TERRAIN_CONTACT_SHEET_8VIEWS.jpg)
 

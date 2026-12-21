@@ -2,8 +2,8 @@
   "schema_version": "2.1.0",
   "project_name": "DANANG_3D_DIGITAL_TWIN",
   "summary": "Bản Sao Số 3D Toàn Bộ TP. Đà Nẵng (60×40 km: Sơn Trà, Bà Nà Hills, Đèo Hải Vân, Ngũ Hành Sơn, Sông Hàn — 273.255 công trình & 95.188 cây xanh)",
-  "github_repo": "https://github.com/aiswavietnam-lab/danang-3d-digital-twin",
-  "github_pages": "https://aiswavietnam-lab.github.io/danang-3d-digital-twin/",
+  "github_repo": "https://github.com/phietgemini-rgb/danang-3d-digital-twin",
+  "github_pages": "https://phietgemini-rgb.github.io/danang-3d-digital-twin/",
   "schedule_interval": "mỗi 2 tiếng",
   "coordinate_system": {
     "origin_name": "Tâm Vịnh Đà Nẵng Master Anchor (16.1050°N, 108.1500°E)",

@@ -789,31 +789,41 @@ def scan_latest_report_versions(drive_root: Path) -> Dict[str, int]:
 def select_best_drive_glbs(
     src_root: Path, valid_ids: Set[str], max_mb: float = 24.0
 ) -> Dict[str, List[Dict[str, Any]]]:
-    """Gom ứng viên GLB hợp lệ theo canonical_id, sắp xếp giảm dần theo (mtime, version, size)."""
-    grouped: Dict[str, List[Dict[str, Any]]] = {}
+    """Gom ứng viên GLB hợp lệ theo canonical_id, sắp xếp giảm dần theo (mtime, version, size) trước rồi mới verify header top-3 để tránh stream toàn bộ bản cũ trên Drive."""
+    raw_grouped: Dict[str, List[Dict[str, Any]]] = {}
     if not src_root.exists():
-        return grouped
+        return raw_grouped
     for gp in sorted(src_root.rglob("*.glb")):
         cid, ver = parse_canonical_asset(gp.stem)
         if cid not in valid_ids:
             continue
         try:
-            info = verify_glb_header_fast(gp, max_mb=max_mb)
-        except Exception as e:
-            print(f"[SKIP_BAD_GLB] {gp.name}: {e}")
+            st = gp.stat()
+        except Exception:
             continue
-        st = gp.stat()
-        grouped.setdefault(cid, []).append({
+        if st.st_size < 28 or st.st_size > max_mb * 1e6:
+            continue
+        raw_grouped.setdefault(cid, []).append({
             "canonical_id": cid,
             "version": ver,
             "mtime": float(st.st_mtime),
             "size": int(st.st_size),
             "path": gp,
             "source_name": gp.name,
-            "info": info,
         })
-    for cid in grouped:
-        grouped[cid].sort(key=lambda x: (x["mtime"], x["version"], x["size"]), reverse=True)
+    grouped: Dict[str, List[Dict[str, Any]]] = {}
+    for cid, items in raw_grouped.items():
+        items.sort(key=lambda x: (x["mtime"], x["version"], x["size"]), reverse=True)
+        good: List[Dict[str, Any]] = []
+        for cand in items[:4]:
+            try:
+                cand["info"] = verify_glb_header_fast(cand["path"], max_mb=max_mb)
+                good.append(cand)
+                break  # Đã có bản mới nhất hợp lệ
+            except Exception as e:
+                print(f"[SKIP_BAD_GLB] {cand['source_name']}: {e}", flush=True)
+        if good:
+            grouped[cid] = good
     return grouped
 
 
