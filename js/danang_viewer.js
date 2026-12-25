@@ -1701,6 +1701,25 @@
     return s;
   }
 
+  const HERO_LABEL_RANK = {
+    cau_rong: 0,
+    chua_linh_ung_son_tra: 1,
+    hai_van_quan: 2,
+    ngu_hanh_son_thuy_son: 3,
+    cau_vang_bana: 4,
+    lang_phap_bana: 5,
+    cau_thuan_phuoc: 6,
+    cang_lien_chieu: 7,
+    san_bay_quoc_te_danang: 8,
+    nut_giao_nga_ba_hue: 9,
+    dinh_ban_co_tram_rada: 10,
+    svd_hoa_xuan_cung_the_thao: 11,
+    cau_tran_thi_ly: 12,
+    cau_song_han: 13,
+    cang_tien_sa_hai_dang_son_tra: 14,
+    chua_quan_the_am_hoa_hai: 15,
+  };
+
   function buildLandmarkLabels() {
     if (!labelsOverlay || !worldData) return;
     labelsOverlay.innerHTML = '';
@@ -1717,12 +1736,15 @@
         flyTo(lm.x, lm.z, Math.max(650, Math.min(2600, (lm.span_m?.[0] || 200) * 3.5)), lm.ground_y + (lm.height_m || 20) * 0.3);
       });
       labelsOverlay.appendChild(el);
+      const heroRank = Object.prototype.hasOwnProperty.call(HERO_LABEL_RANK, lm.id) ? HERO_LABEL_RANK[lm.id] : 50;
       labelEntries.push({
+        id: lm.id,
         el,
         w: 0,
         h: 24,
         pos: new THREE.Vector3(lm.x, (lm.ground_y || 0) + (lm.height_m || 25) + 18, lm.z),
         priority: lm.priority || 2,
+        heroRank,
       });
     });
   }
@@ -1738,12 +1760,13 @@
     const h = window.innerHeight;
     const isMob = w < 768;
     const safeTop = isMob ? 64 : 74;
-    const safeBottom = isMob ? 102 : 76;
-    const safeX = isMob ? 10 : 18;
-    const safeRight = isMob ? 50 : 62; // tránh nav-rail bên phải
-    const maxLabels = isMob ? 6 : 14;
-    const gapX = isMob ? 8 : 10;
-    const gapY = isMob ? 6 : 8;
+    const safeBottom = isMob ? 104 : 78;
+    const safeX = isMob ? 12 : 18;
+    const safeRight = isMob ? 56 : 66; // tránh nav-rail bên phải
+    const maxLabels = isMob ? 5 : 12;
+    const gapX = isMob ? 14 : 16;
+    const gapY = isMob ? 18 : 16; // tính thêm 5px pin ::after nhô dưới
+    const pinH = 6;
 
     const placed = [];
     const items = labelEntries.map(it => {
@@ -1751,7 +1774,12 @@
       const d = camera.position.distanceTo(it.pos);
       return { it, ndcX: _projV.x, ndcY: _projV.y, ndcZ: _projV.z, d };
     });
-    items.sort((a, b) => (a.it.priority - b.it.priority) || (a.d - b.d));
+    // Toàn cảnh: ưu tiên biểu tượng nổi bật (Cầu Rồng trước tiên); phóng gần: ưu tiên theo priority + khoảng cách
+    const isWide = camState.dist > 11000;
+    items.sort((a, b) => isWide
+      ? (a.it.heroRank - b.it.heroRank) || (a.it.priority - b.it.priority) || (a.d - b.d)
+      : (a.it.priority - b.it.priority) || (a.d - b.d)
+    );
 
     for (const row of items) {
       const { it, ndcX, ndcY, ndcZ } = row;
@@ -1761,15 +1789,16 @@
         continue;
       }
       if (!it.w) {
-        it.w = Math.max(54, Math.min(isMob ? 148 : 210, it.el.offsetWidth || (it.el.textContent.length * 6.8 + 18)));
-        it.h = Math.max(20, it.el.offsetHeight || 24);
+        const rect = it.el.getBoundingClientRect();
+        it.w = Math.max(58, Math.min(isMob ? 148 : 210, Math.ceil(rect.width || it.el.offsetWidth || (it.el.textContent.length * 7.2 + 20))));
+        it.h = Math.max(22, Math.ceil(rect.height || it.el.offsetHeight || 24));
       }
       const halfW = it.w * 0.5;
       let sx = (ndcX * 0.5 + 0.5) * w;
       const sy = (-ndcY * 0.5 + 0.5) * h;
 
       // Ẩn nếu nằm dưới thanh HUD trên/dưới hoặc đè rail phải
-      if (sy - it.h < safeTop || sy > h - safeBottom || sx < -halfW || sx > w + halfW) {
+      if (sy - it.h < safeTop || sy + pinH > h - safeBottom || sx < -halfW || sx > w + halfW) {
         it.el.style.opacity = '0';
         it.el.style.visibility = 'hidden';
         continue;
@@ -1788,7 +1817,7 @@
       const left = sx - halfW;
       const right = sx + halfW;
       const top = sy - it.h;
-      const bottom = sy;
+      const bottom = sy + pinH;
 
       let overlap = false;
       for (let i = 0; i < placed.length; i++) {

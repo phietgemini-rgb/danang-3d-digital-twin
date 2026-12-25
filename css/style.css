@@ -1704,23 +1704,30 @@ input[type="range"]::-moz-range-thumb {
   .identity p {
     display: none;
   }
+  .actions-island {
+    flex-shrink: 0;
+  }
+  .brand-search-island {
+    min-width: 0;
+    overflow: hidden;
+  }
+  .identity h1 {
+    white-space: nowrap;
+  }
+  .quality-pill-wrap {
+    display: none !important;
+  }
   .hud-island {
-    padding: 0 6px;
+    padding: 0 7px;
     gap: 5px;
   }
   .bar-actions {
-    gap: 2px;
+    gap: 4px;
   }
   .bar-btn {
-    min-width: 28px;
-    height: 28px;
-    padding: 0 4px;
-  }
-  .perf-pill {
-    height: 28px;
-    padding: 0 6px;
-    font-size: 10px;
-    gap: 4px;
+    min-width: 31px;
+    height: 31px;
+    padding: 0 5px;
   }
   .dock-mood-btn {
     font-size: 9.5px;
