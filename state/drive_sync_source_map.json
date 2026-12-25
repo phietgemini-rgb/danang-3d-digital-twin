@@ -1,82 +1,82 @@
 {
   "landmarks": {
     "bao_tang_cham_nha_tho_con_ga": {
-      "source_name": "bao_tang_cham_nha_tho_con_ga_v25.glb",
-      "version": 25,
-      "mtime": 1797814498.02,
-      "size": 5910908
+      "source_name": "bao_tang_cham_nha_tho_con_ga_v37.glb",
+      "version": 37,
+      "mtime": 1798083192.571,
+      "size": 4813108
     },
     "cang_lien_chieu": {
-      "source_name": "cang_lien_chieu_v24.glb",
-      "version": 24,
-      "mtime": 1797769065.161,
-      "size": 4155424
+      "source_name": "cang_lien_chieu_v37.glb",
+      "version": 37,
+      "mtime": 1798076120.481,
+      "size": 5265892
     },
     "cang_tien_sa_hai_dang_son_tra": {
-      "source_name": "cang_tien_sa_hai_dang_son_tra_v25.glb",
-      "version": 25,
-      "mtime": 1797820860.055,
-      "size": 4682816
+      "source_name": "cang_tien_sa_hai_dang_son_tra_v37.glb",
+      "version": 37,
+      "mtime": 1798069671.473,
+      "size": 4239252
     },
     "cap_treo_bana": {
-      "source_name": "cap_treo_bana_v24.glb",
-      "version": 24,
-      "mtime": 1797798462.344,
-      "size": 5181148
+      "source_name": "cap_treo_bana_v37.glb",
+      "version": 37,
+      "mtime": 1798083257.145,
+      "size": 3849468
     },
     "cau_nguyen_van_troi": {
-      "source_name": "cau_nguyen_van_troi_v24.glb",
-      "version": 24,
-      "mtime": 1797755269.93,
-      "size": 5053008
+      "source_name": "cau_nguyen_van_troi_v37.glb",
+      "version": 37,
+      "mtime": 1798076346.757,
+      "size": 3792348
     },
     "cau_rong": {
-      "source_name": "cau_rong_v24.glb",
-      "version": 24,
-      "mtime": 1797770001.61,
-      "size": 4944116
+      "source_name": "cau_rong_v37.glb",
+      "version": 37,
+      "mtime": 1798083030.942,
+      "size": 6871560
     },
     "cau_song_han": {
-      "source_name": "cau_song_han_v24.glb",
-      "version": 24,
-      "mtime": 1797776945.646,
-      "size": 4126216
+      "source_name": "cau_song_han_v36.glb",
+      "version": 36,
+      "mtime": 1798075115.083,
+      "size": 4490480
     },
     "cau_thuan_phuoc": {
-      "source_name": "cau_thuan_phuoc_v24.glb",
-      "version": 24,
-      "mtime": 1797785612.003,
-      "size": 5512476
+      "source_name": "cau_thuan_phuoc_v25.glb",
+      "version": 25,
+      "mtime": 1797823013.631,
+      "size": 5500628
     },
     "cau_tran_thi_ly": {
-      "source_name": "cau_tran_thi_ly_v24.glb",
-      "version": 24,
-      "mtime": 1797783314.117,
-      "size": 4192052
+      "source_name": "cau_tran_thi_ly_v36.glb",
+      "version": 36,
+      "mtime": 1798067267.715,
+      "size": 4550232
     },
     "cau_tuyen_son": {
-      "source_name": "cau_tuyen_son_v24.glb",
-      "version": 24,
-      "mtime": 1797792198.067,
-      "size": 4746712
+      "source_name": "cau_tuyen_son_v36.glb",
+      "version": 36,
+      "mtime": 1798069074.172,
+      "size": 5017888
     },
     "cau_vang_bana": {
-      "source_name": "cau_vang_bana_v24.glb",
-      "version": 24,
-      "mtime": 1797790797.013,
-      "size": 6114840
+      "source_name": "cau_vang_bana_v25.glb",
+      "version": 25,
+      "mtime": 1797825358.602,
+      "size": 6096952
     },
     "cau_vom_don_ca_haivan": {
-      "source_name": "cau_vom_don_ca_haivan_v24 (1).glb",
-      "version": 24,
-      "mtime": 1797799569.627,
-      "size": 2611888
+      "source_name": "cau_vom_don_ca_haivan_v37.glb",
+      "version": 37,
+      "mtime": 1798077338.519,
+      "size": 4149392
     },
     "chua_linh_ung_son_tra": {
-      "source_name": "chua_linh_ung_son_tra_v24.glb",
-      "version": 24,
-      "mtime": 1797729756.398,
-      "size": 4403912
+      "source_name": "chua_linh_ung_son_tra_v37.glb",
+      "version": 37,
+      "mtime": 1798069193.865,
+      "size": 5291284
     },
     "chua_quan_the_am_hoa_hai": {
       "source_name": "chua_quan_the_am_hoa_hai_v24.glb",
@@ -91,22 +91,22 @@
       "size": 3737276
     },
     "dinh_ban_co_tram_rada": {
-      "source_name": "dinh_ban_co_tram_rada_v24.glb",
-      "version": 24,
-      "mtime": 1797733105.78,
-      "size": 3440356
+      "source_name": "dinh_ban_co_tram_rada_v36.glb",
+      "version": 36,
+      "mtime": 1798068658.924,
+      "size": 5611328
     },
     "filmore_the_royal_bach_dang": {
-      "source_name": "filmore_the_royal_bach_dang_v24.glb",
-      "version": 24,
-      "mtime": 1797763541.384,
-      "size": 3753960
+      "source_name": "filmore_the_royal_bach_dang_v36.glb",
+      "version": 36,
+      "mtime": 1798069021.612,
+      "size": 5147476
     },
     "furama_ariyana_my_khe": {
-      "source_name": "furama_ariyana_my_khe_v24.glb",
-      "version": 24,
-      "mtime": 1797749255.633,
-      "size": 4877340
+      "source_name": "furama_ariyana_my_khe_v37.glb",
+      "version": 37,
+      "mtime": 1798077234.371,
+      "size": 6839528
     },
     "ga_danang_cho_con": {
       "source_name": "ga_danang_cho_con_v24.glb",
@@ -115,10 +115,10 @@
       "size": 5473384
     },
     "hai_van_quan": {
-      "source_name": "hai_van_quan_v24.glb",
-      "version": 24,
-      "mtime": 1797722324.337,
-      "size": 4311084
+      "source_name": "hai_van_quan_v37.glb",
+      "version": 37,
+      "mtime": 1798075356.296,
+      "size": 5014784
     },
     "ham_hai_van_cua_nam": {
       "source_name": "ham_hai_van_cua_nam_v24.glb",
@@ -127,16 +127,16 @@
       "size": 1653112
     },
     "hilton_azura_song_han": {
-      "source_name": "hilton_azura_song_han_v24.glb",
-      "version": 24,
-      "mtime": 1797757016.213,
-      "size": 6008680
+      "source_name": "hilton_azura_song_han_v37.glb",
+      "version": 37,
+      "mtime": 1798084500.646,
+      "size": 7425452
     },
     "intercontinental_son_tra": {
-      "source_name": "intercontinental_son_tra_v24.glb",
-      "version": 24,
-      "mtime": 1797740620.68,
-      "size": 5301660
+      "source_name": "intercontinental_son_tra_v37.glb",
+      "version": 37,
+      "mtime": 1798084155.606,
+      "size": 6615892
     },
     "lang_phap_bana": {
       "source_name": "lang_phap_bana_v24.glb",
@@ -145,76 +145,76 @@
       "size": 4707356
     },
     "lau_dai_mat_trang_bana": {
-      "source_name": "lau_dai_mat_trang_bana_v24.glb",
-      "version": 24,
-      "mtime": 1797805550.015,
-      "size": 5132984
+      "source_name": "lau_dai_mat_trang_bana_v37.glb",
+      "version": 37,
+      "mtime": 1798076357.685,
+      "size": 6034652
     },
     "m_landmark_times_square": {
-      "source_name": "m_landmark_times_square_v24.glb",
-      "version": 24,
-      "mtime": 1797742642.965,
-      "size": 5413704
+      "source_name": "m_landmark_times_square_v36.glb",
+      "version": 36,
+      "mtime": 1798068595.781,
+      "size": 6550620
     },
     "ngu_hanh_son_thuy_son": {
-      "source_name": "ngu_hanh_son_thuy_son_v24.glb",
-      "version": 24,
-      "mtime": 1797735828.498,
-      "size": 5634500
+      "source_name": "ngu_hanh_son_thuy_son_v37.glb",
+      "version": 37,
+      "mtime": 1798069089.308,
+      "size": 5026316
     },
     "novotel_han_river": {
-      "source_name": "novotel_han_river_v24.glb",
-      "version": 24,
-      "mtime": 1797726638.191,
-      "size": 6315372
+      "source_name": "novotel_han_river_v37.glb",
+      "version": 37,
+      "mtime": 1798082180.907,
+      "size": 6728144
     },
     "nui_than_tai_suoi_mo": {
-      "source_name": "nui_than_tai_suoi_mo_v24.glb",
-      "version": 24,
-      "mtime": 1797814091.908,
-      "size": 2783272
+      "source_name": "nui_than_tai_suoi_mo_v25.glb",
+      "version": 25,
+      "mtime": 1797822922.731,
+      "size": 2781516
     },
     "nut_giao_nga_ba_hue": {
-      "source_name": "nut_giao_nga_ba_hue_v24.glb",
-      "version": 24,
-      "mtime": 1797805968.5,
-      "size": 4631964
+      "source_name": "nut_giao_nga_ba_hue_v37.glb",
+      "version": 37,
+      "mtime": 1798082847.821,
+      "size": 5286000
     },
     "san_bay_quoc_te_danang": {
-      "source_name": "san_bay_quoc_te_danang_v24.glb",
-      "version": 24,
-      "mtime": 1797744332.917,
-      "size": 5964100
+      "source_name": "san_bay_quoc_te_danang_v37.glb",
+      "version": 37,
+      "mtime": 1798075223.179,
+      "size": 4918424
     },
     "sun_wheel_asia_park": {
-      "source_name": "sun_wheel_asia_park_v24.glb",
-      "version": 24,
-      "mtime": 1797726981.301,
-      "size": 2829312
+      "source_name": "sun_wheel_asia_park_v36.glb",
+      "version": 36,
+      "mtime": 1798068638.779,
+      "size": 3886312
     },
     "svd_hoa_xuan_cung_the_thao": {
-      "source_name": "svd_hoa_xuan_cung_the_thao_v24.glb",
-      "version": 24,
-      "mtime": 1797776636.816,
-      "size": 4704864
+      "source_name": "svd_hoa_xuan_cung_the_thao_v25.glb",
+      "version": 25,
+      "mtime": 1797822878.607,
+      "size": 4959148
     },
     "thanh_dien_hai_cho_han": {
-      "source_name": "thanh_dien_hai_cho_han_v24.glb",
-      "version": 24,
-      "mtime": 1797762319.348,
-      "size": 3008488
+      "source_name": "thanh_dien_hai_cho_han_v37.glb",
+      "version": 37,
+      "mtime": 1798083780.721,
+      "size": 5044424
     },
     "trung_tam_hanh_chinh_danang": {
-      "source_name": "trung_tam_hanh_chinh_danang_v25.glb",
-      "version": 25,
-      "mtime": 1797820683.762,
-      "size": 6406028
+      "source_name": "trung_tam_hanh_chinh_danang_v37.glb",
+      "version": 37,
+      "mtime": 1798083473.569,
+      "size": 6894976
     },
     "wyndham_soleil_my_khe": {
-      "source_name": "wyndham_soleil_my_khe_v24.glb",
-      "version": 24,
-      "mtime": 1797720160.595,
-      "size": 5118228
+      "source_name": "wyndham_soleil_my_khe_v37.glb",
+      "version": 37,
+      "mtime": 1798075431.095,
+      "size": 5427012
     }
   },
   "microblocks": {
@@ -225,10 +225,10 @@
       "size": 6849560
     },
     "MB_DN_BACH_DANG": {
-      "source_name": "MB_DN_BACH_DANG_v24.glb",
-      "version": 24,
-      "mtime": 1797786910.052,
-      "size": 7004500
+      "source_name": "MB_DN_BACH_DANG_v25.glb",
+      "version": 25,
+      "mtime": 1797824054.627,
+      "size": 6983764
     },
     "MB_DN_BANA_PEAK": {
       "source_name": "MB_DN_BANA_PEAK_v24.glb",
@@ -297,10 +297,10 @@
       "size": 4355120
     },
     "MB_DN_NGUYEN_TAT_THANH": {
-      "source_name": "MB_DN_NGUYEN_TAT_THANH_v24.glb",
-      "version": 24,
-      "mtime": 1797800380.869,
-      "size": 3960516
+      "source_name": "MB_DN_NGUYEN_TAT_THANH_v25.glb",
+      "version": 25,
+      "mtime": 1797823137.756,
+      "size": 3945228
     },
     "MB_DN_NGU_HANH_SON": {
       "source_name": "MB_DN_NGU_HANH_SON_v25.glb",
@@ -321,10 +321,10 @@
       "size": 6546480
     },
     "MB_DN_SON_TRA_CHUA": {
-      "source_name": "MB_DN_SON_TRA_CHUA_v24.glb",
-      "version": 24,
-      "mtime": 1797793423.759,
-      "size": 4644320
+      "source_name": "MB_DN_SON_TRA_CHUA_v25.glb",
+      "version": 25,
+      "mtime": 1797823161.988,
+      "size": 5530068
     },
     "MB_DN_SON_TRA_MUI_NGHE": {
       "source_name": "MB_DN_SON_TRA_MUI_NGHE_v24.glb",
@@ -351,5 +351,5 @@
       "size": 4180176
     }
   },
-  "updated_at_utc": "2026-12-21T02:53:30.642130+00:00"
+  "updated_at_utc": "2026-12-25T01:45:30.470722+00:00"
 }

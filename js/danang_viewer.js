@@ -825,7 +825,7 @@
   // ==================== 6. GLTF / DRACO STREAMER & TREE INSTANCES ====================
   const dracoLoader = new THREE.DRACOLoader();
   dracoLoader.setDecoderPath('./js/vendor/draco/');
-  dracoLoader.setWorkerLimit(2);
+  dracoLoader.setWorkerLimit(deviceProfile.isMobile ? 2 : 4);
   const gltfLoader = new THREE.GLTFLoader();
   gltfLoader.setDRACOLoader(dracoLoader);
 
@@ -1098,7 +1098,7 @@
     let changed = false;
     for (let i = 0; i < pos.count; i++) {
       if (pos.getY(i) <= -0.25) {
-        pos.setY(i, -1.20);
+        pos.setY(i, -1.60);
         changed = true;
       }
     }
@@ -1248,7 +1248,7 @@
   }
 
   function pumpTileQueue() {
-    const maxConc = deviceProfile.isMobile ? 2 : 3;
+    const maxConc = deviceProfile.isMobile ? 3 : 4;
     while (activeLoads < maxConc && tileQueue.length > 0) {
       const tile = tileQueue.shift();
       if (!tile || loadedTiles.has(tile.tile_id)) continue;
@@ -1344,7 +1344,7 @@
     });
     const seaMesh = new THREE.Mesh(seaGeo, seaMaterial);
     seaMesh.name = '04_Water_Sea_DaNang';
-    seaMesh.position.set(-5000, 0.08, 5000);
+    seaMesh.position.set(-5000, 0.05, 5000);
     seaMesh.receiveShadow = true;
     seaMesh.castShadow = false;
     groups.water.add(seaMesh);
@@ -1431,7 +1431,7 @@
   const heroFailCount = new Map();
 
   function pumpHeroAssetQueue() {
-    const maxConc = deviceProfile.isMobile ? 2 : 3;
+    const maxConc = deviceProfile.isMobile ? 2 : 4;
     while (activeHeroLoads < maxConc && heroAssetQueue.length > 0) {
       const job = heroAssetQueue.shift();
       if (!job) continue;
@@ -1681,6 +1681,26 @@
     });
   }
 
+  function shortenLandmarkLabel(rawName) {
+    let s = String(rawName || '').trim();
+    // Bỏ chú thích trong ngoặc quá dài trên tag nổi (tên đầy đủ vẫn hiển thị trong title & Inspect Card)
+    s = s.replace(/\s*\([^)]*\)/g, '').trim();
+    // Rút gọn một số cụm dài đặc thù
+    const parts = s.split(/\s*&\s*/);
+    if (parts.length > 1 && s.length > 26) {
+      s = parts[0].trim();
+    }
+    s = s.replace(/^Di tích\s+/i, '');
+    s = s.replace(/^Cảng Nước Sâu\s+/i, 'Cảng ');
+    s = s.replace(/^Nút Giao Khác Mức\s+/i, 'Nút giao ');
+    s = s.replace(/^Sân Vận Động\s+/i, 'SVĐ ');
+    s = s.replace(/^Trung tâm Hành chính\s+/i, 'TTHC ');
+    s = s.replace(/,\s*Hải đăng.*$/i, '');
+    s = s.replace(/\s+Bãi Bụt.*$/i, ' Bãi Bụt');
+    if (s.length > 24) s = s.slice(0, 22).trim() + '…';
+    return s;
+  }
+
   function buildLandmarkLabels() {
     if (!labelsOverlay || !worldData) return;
     labelsOverlay.innerHTML = '';
@@ -1689,7 +1709,9 @@
       const el = document.createElement('button');
       el.type = 'button';
       el.className = 'landmark-tag hero';
-      el.textContent = lm.name;
+      const shortText = shortenLandmarkLabel(lm.name);
+      el.textContent = shortText;
+      el.title = lm.name;
       el.style.pointerEvents = 'auto';
       el.addEventListener('click', () => {
         flyTo(lm.x, lm.z, Math.max(650, Math.min(2600, (lm.span_m?.[0] || 200) * 3.5)), lm.ground_y + (lm.height_m || 20) * 0.3);
@@ -1697,6 +1719,8 @@
       labelsOverlay.appendChild(el);
       labelEntries.push({
         el,
+        w: 0,
+        h: 24,
         pos: new THREE.Vector3(lm.x, (lm.ground_y || 0) + (lm.height_m || 25) + 18, lm.z),
         priority: lm.priority || 2,
       });
@@ -1712,6 +1736,15 @@
     if (labelsOverlay) labelsOverlay.style.display = 'block';
     const w = window.innerWidth;
     const h = window.innerHeight;
+    const isMob = w < 768;
+    const safeTop = isMob ? 64 : 74;
+    const safeBottom = isMob ? 102 : 76;
+    const safeX = isMob ? 10 : 18;
+    const safeRight = isMob ? 50 : 62; // tránh nav-rail bên phải
+    const maxLabels = isMob ? 6 : 14;
+    const gapX = isMob ? 8 : 10;
+    const gapY = isMob ? 6 : 8;
+
     const placed = [];
     const items = labelEntries.map(it => {
       _projV.copy(it.pos).project(camera);
@@ -1719,24 +1752,57 @@
       return { it, ndcX: _projV.x, ndcY: _projV.y, ndcZ: _projV.z, d };
     });
     items.sort((a, b) => (a.it.priority - b.it.priority) || (a.d - b.d));
+
     for (const row of items) {
       const { it, ndcX, ndcY, ndcZ } = row;
-      if (ndcZ < -1 || ndcZ > 1 || Math.abs(ndcX) > 0.92 || ndcY < -0.82 || ndcY > 0.78) {
+      if (placed.length >= maxLabels || ndcZ < -1 || ndcZ > 1 || Math.abs(ndcX) > 0.96 || Math.abs(ndcY) > 0.95) {
         it.el.style.opacity = '0';
         it.el.style.visibility = 'hidden';
         continue;
       }
-      const sx = (ndcX * 0.5 + 0.5) * w;
+      if (!it.w) {
+        it.w = Math.max(54, Math.min(isMob ? 148 : 210, it.el.offsetWidth || (it.el.textContent.length * 6.8 + 18)));
+        it.h = Math.max(20, it.el.offsetHeight || 24);
+      }
+      const halfW = it.w * 0.5;
+      let sx = (ndcX * 0.5 + 0.5) * w;
       const sy = (-ndcY * 0.5 + 0.5) * h;
+
+      // Ẩn nếu nằm dưới thanh HUD trên/dưới hoặc đè rail phải
+      if (sy - it.h < safeTop || sy > h - safeBottom || sx < -halfW || sx > w + halfW) {
+        it.el.style.opacity = '0';
+        it.el.style.visibility = 'hidden';
+        continue;
+      }
+
+      // Kẹp sx gọn trong khung nhìn an toàn để không bao giờ tràn mép trái/phải
+      const minCx = safeX + halfW;
+      const maxCx = w - safeRight - halfW;
+      if (maxCx <= minCx) {
+        it.el.style.opacity = '0';
+        it.el.style.visibility = 'hidden';
+        continue;
+      }
+      sx = Math.max(minCx, Math.min(maxCx, sx));
+
+      const left = sx - halfW;
+      const right = sx + halfW;
+      const top = sy - it.h;
+      const bottom = sy;
+
       let overlap = false;
-      for (const p of placed) {
-        if (Math.abs(sx - p.x) < 135 && Math.abs(sy - p.y) < 28) { overlap = true; break; }
+      for (let i = 0; i < placed.length; i++) {
+        const p = placed[i];
+        if (left < p.right + gapX && right > p.left - gapX && top < p.bottom + gapY && bottom > p.top - gapY) {
+          overlap = true;
+          break;
+        }
       }
       if (overlap) {
         it.el.style.opacity = '0';
         it.el.style.visibility = 'hidden';
       } else {
-        placed.push({ x: sx, y: sy });
+        placed.push({ left, right, top, bottom });
         it.el.style.visibility = 'visible';
         it.el.style.opacity = '1';
         it.el.style.transform = `translate3d(${Math.round(sx)}px, ${Math.round(sy)}px, 0) translate(-50%, -100%)`;
@@ -2447,8 +2513,8 @@
     fpsCounter++;
     if (now - fpsLastCheck >= 600) {
       const fps = Math.round((fpsCounter * 1000) / (now - fpsLastCheck));
-      if (fpsBadge) fpsBadge.textContent = `${fps} FPS`;
-      if (perfDot) perfDot.className = `perf-dot ${fps >= 45 ? 'good' : fps >= 25 ? 'mid' : 'low'}`;
+      if (fpsBadge) fpsBadge.textContent = fps >= 1 ? `${fps} FPS` : '-- FPS';
+      if (perfDot) perfDot.className = `perf-dot ${fps >= 45 ? 'good' : fps >= 20 ? 'mid' : fps >= 1 ? 'low' : 'idle'}`;
       const elCalls = document.getElementById('stat-calls');
       if (elCalls) elCalls.textContent = String(renderer.info.render.calls);
       const elTris = document.getElementById('stat-tris');
@@ -2460,11 +2526,33 @@
 
   window.addEventListener('resize', () => {
     detectDeviceProfile();
+    labelEntries.forEach(it => { it.w = 0; });
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
     setRendererDprIfNeeded(getTargetBaseDpr(), true);
   });
+
+  function updateVersionStat() {
+    const elVer = document.getElementById('stat-version');
+    if (!elVer || !worldData) return;
+    const vers = [];
+    (worldData.landmarks || []).forEach(l => { const v = getAssetVer(l); if (v) vers.push(v); });
+    (worldData.microblocks || []).forEach(m => { const v = getAssetVer(m); if (v) vers.push(v); });
+    if (vers.length) {
+      const mn = Math.min(...vers);
+      const mx = Math.max(...vers);
+      elVer.textContent = mn === mx ? `v${mx}` : `v${mn}–v${mx}`;
+    }
+  }
+
+  // Telemetry gọn cho kiểm định tự động
+  window.__DANANG_VIEWER__ = {
+    get loadedTilesCount() { return loadedTiles.size; },
+    get loadedLandmarksCount() { return loadedLandmarks.size; },
+    get loadedMicroblocksCount() { return loadedMicroblocks.size; },
+    get totalTrees() { return totalTreesRendered; },
+  };
 
   // Khởi chạy
   bindUI();
@@ -2473,6 +2561,7 @@
     .then(r => r.json())
     .then(data => {
       worldData = data;
+      updateVersionStat();
       buildActiveCutouts();
       buildMinimap();
       buildGridWireframes();

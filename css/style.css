@@ -1431,6 +1431,9 @@ input[type="range"]::-moz-range-thumb {
   pointer-events: none;
   will-change: transform, opacity;
   contain: layout style;
+  max-width: 210px;
+  overflow: hidden;
+  text-overflow: ellipsis;
   padding: 3.5px 9px;
   border-radius: 7px;
   background: rgba(9, 15, 25, 0.78);
@@ -1444,6 +1447,7 @@ input[type="range"]::-moz-range-thumb {
   cursor: pointer;
   transition: background 0.14s ease, border-color 0.14s ease;
 }
+.perf-dot.idle { background: #94a3b8; box-shadow: none; }
 .landmark-tag.hero {
   background: rgba(9, 17, 29, 0.86);
   border-color: rgba(56, 189, 248, 0.38);
@@ -1595,22 +1599,28 @@ input[type="range"]::-moz-range-thumb {
   .quick-dock {
     bottom: calc(46px + var(--safe-bottom));
     height: 36px;
-    padding: 0 6px;
+    padding: 0 5px;
     border-radius: 11px;
+    width: calc(100vw - 16px);
     max-width: calc(100vw - 16px);
-    overflow-x: auto;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-    justify-content: flex-start;
+    overflow: hidden;
+    justify-content: center;
   }
-  .quick-dock::-webkit-scrollbar {
-    display: none;
+  .quick-dock .mood-group {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2px;
   }
   .dock-mood-btn {
     height: 28px;
-    padding: 0 8px;
-    font-size: 10.5px;
-    flex-shrink: 0;
+    padding: 0 6px;
+    font-size: 10px;
+    flex: 1 1 auto;
+    min-width: 0;
+    justify-content: center;
+    white-space: nowrap;
   }
   .dock-mood-btn svg {
     display: none;
@@ -1665,17 +1675,28 @@ input[type="range"]::-moz-range-thumb {
 
   .hud-bottom {
     left: calc(8px + var(--safe-left));
-    right: calc(8px + var(--safe-right));
+    right: auto;
     bottom: calc(8px + var(--safe-bottom));
-    justify-content: space-between;
+    width: fit-content;
+    max-width: calc(100vw - 16px);
+    justify-content: flex-start;
     font-size: 10px;
     padding: 0 8px 0 5px;
     height: 32px;
+    gap: 7px;
+  }
+  .hud-bottom .coords-readout {
+    display: inline !important;
+    font-size: 10px;
+  }
+  .hud-bottom .hud-sep:first-of-type {
+    display: inline-block !important;
   }
 
   .landmark-tag {
     font-size: 10px;
     padding: 3px 7px;
+    max-width: 148px;
   }
 }
 
@@ -1700,6 +1721,11 @@ input[type="range"]::-moz-range-thumb {
     padding: 0 6px;
     font-size: 10px;
     gap: 4px;
+  }
+  .dock-mood-btn {
+    font-size: 9.5px;
+    padding: 0 4px;
+    letter-spacing: -0.01em;
   }
 }
 
