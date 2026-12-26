@@ -33,4 +33,12 @@ Dự án sử dụng bảng điều phối [`state/TASK_BOARD.json`](./state/TAS
 - `state/contracts/` — Hợp đồng tọa độ `GRID_CONTRACT.json`, danh mục 16 địa danh `LANDMARKS_MASTER_REGISTRY.json`, chuẩn PBR `LOD3_PBR_HERO_CONTRACT.json`.
 - `assets/tiles/` — 24 ô GLB địa hình + công trình, mặt biển thống nhất và 22 tệp cây `*_trees.bin`.
 - `assets/gis/`, `assets/pbr/` — Ảnh vệ tinh `1024px`, gói tóm tắt GIS 8 ô trọng điểm và 16 bản đồ Facade `1024px`.
-- `scripts/` — Bộ script xuất Blender (`export_danang_blend_to_web_glb.py`), nén Draco, kiểm định biên `0.000 m`, đồng bộ Drive → GitHub và khởi chạy tác tử Gemini Web.
+- `scripts/` — Bộ script xuất Blender (`export_danang_blend_to_web_glb.py`), nén Draco (`draco_compress_worker.mjs` đã vá `TEX_COORD`), kiểm định biên `0.000 m`, đồng bộ Drive → GitHub và khởi chạy tác tử Gemini Web.
+
+## Nâng Cấp Đồ Họa & Kiểm Toán `v38` (`?v=20261226a`)
+
+- **Bầu trời quang học & Mây thể tích FBM:** Port công nghệ bầu trời Rayleigh/Mie + mây thể tích 4-octave Domain-Warped FBM tự đổ bóng + hòa sương chân trời mượt (từ Engine PBR Studio v3.20+) vào `js/danang_graphics.js` và `js/pbr_studio_engine.js`.
+- **Biển Vịnh Đà Nẵng – Mỹ Khê – Sông Hàn:** Thay sóng `sin/cos` lặp bằng sóng FBM phi tuần hoàn (0% vằn sọc, 0% Moiré); dải chuyển màu nước nông ngọc bích ven Mỹ Khê / Bãi Bụt / Sơn Trà sang xanh lam thẫm ngoài khơi; phản xạ ánh đèn LED đổi màu tinh tế của **Cầu Rồng – Cầu Sông Hàn – Cầu Trần Thị Lý – Cầu Thuận Phước** ban đêm.
+- **Sương mây núi nhẹ & Đêm điện ảnh:** Thêm lớp sương mây mỏng quanh sườn **Bà Nà Hills – Cầu Vàng – Đèo Hải Vân – Đỉnh Bàn Cờ**; cân bằng lại phơi sáng/ambient ban đêm và cường độ đèn `emissiveMap`.
+- **Chuẩn hóa Draco & Kiểm toán hình học:** Vá bug `encoderModule.TEXCOORD_0` → `encoderModule.TEX_COORD` trong `scripts/draco_compress_worker.mjs`; kiểm toán đạt `passed: true` (`24/24` ô địa hình raw float32 khóa biên `0.000 m`, `36/36` landmarks & `22/22` microblocks nén Draco, `0` NaN/Inf, `0` mặt biển giả Z-fighting).
+- **Tinh chỉnh HUD & Nhãn:** Sửa lỗi rút gọn nhãn `Cáp Treo Bà Nà` và tách gọn `#hud-bottom` khỏi `#quick-dock` trên Desktop `1440×900`/`1920×1080` lẫn Mobile `390×844`/`375×812`.

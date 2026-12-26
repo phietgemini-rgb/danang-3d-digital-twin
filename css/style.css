@@ -1345,6 +1345,20 @@ input[type="range"]::-moz-range-thumb {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* Tránh va chạm giữa #hud-bottom (trái) và #quick-dock (giữa) trên màn hình <= 1980px */
+@media (max-width: 1980px) {
+  #hud-hint-primary,
+  .hud-bottom .hud-sep.desktop-only {
+    display: none !important;
+  }
+}
+@media (min-width: 961px) and (max-width: 1560px) {
+  .quick-dock {
+    left: auto;
+    right: calc(64px + var(--safe-right));
+    transform: none;
+  }
+}
 
 /* ==================== VIRTUAL DRONE FLYPAD (TOUCH) ==================== */
 .virtual-flypad {

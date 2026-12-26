@@ -1,8 +1,10 @@
 /* ============================================================================
- * TP. Đà Nẵng 3D Digital Twin — Advanced WebGL Graphics Engine (Three.js r128)
- * Khí quyển vật lý, Bầu trời Rayleigh/Mie + FBM Clouds + Stars,
- * IBL PMREM động không rò rỉ VRAM, Mặt biển Fresnel + Sun/Night Sparkle,
- * Cây xanh đa tầng Vertex AO, Đá kè Granite rêu 8 cạnh & GLB v17 EmissiveMap.
+ * TP. Đà Nẵng 3D Digital Twin — Advanced WebGL Graphics Engine v38 (Three.js r128)
+ * Bầu trời quang học Rayleigh/Mie + Mây thể tích Domain-Warped FBM 4-octave tự đổ bóng,
+ * Mặt biển Vịnh Đà Nẵng – Mỹ Khê – Sơn Trà chuyển sắc ngọc bích -> lam thẫm,
+ * Sóng FBM phi tuần hoàn (0% vằn sọc, 0% Moiré) + Phản xạ LED 4 cầu Sông Hàn đêm,
+ * Sương mây núi nhẹ quanh Bà Nà Hills – Cầu Vàng – Đèo Hải Vân – Đỉnh Bàn Cờ,
+ * Cân bằng phơi sáng AgX-like filmic, Cây xanh Vertex AO & Đá kè Granite rêu 8 cạnh.
  * ============================================================================ */
 (function (global) {
   'use strict';
@@ -25,22 +27,22 @@
     return t * t * (3 - 2 * t);
   }
 
-  // ==================== 1. KHÍ QUYỂN & BẦU TRỜI THEO TỪNG PHÚT ====================
-  // Bảng mốc pha ánh sáng đặc trưng vùng biển - núi Đà Nẵng (0..1440 phút)
+  // ==================== 1. KHÍ QUYỂN & BẦU TRỜI THEO TỪNG PHÚT (v38) ====================
+  // Cân bằng độ sâu ban đêm điện ảnh (hạ ambient xám, giữ trời đêm xanh thẫm sâu & đèn rực rỡ)
   const ATMOS_KEYFRAMES = [
-    { m: 0,    top: 0x040914, hor: 0x0e1d33, bot: 0x030710, sun: 0x89b4ea, sunI: 0.50, hSky: 0x1d385c, hGnd: 0x0c1322, hI: 0.54, gold: 0.00, blue: 0.00, night: 0.96, exp: 1.04 },
-    { m: 300,  top: 0x081326, hor: 0x182c4a, bot: 0x060d1a, sun: 0x9bbbe8, sunI: 0.58, hSky: 0x254269, hGnd: 0x10192b, hI: 0.58, gold: 0.12, blue: 0.36, night: 0.72, exp: 1.02 },
-    { m: 365,  top: 0x2f5a92, hor: 0xf5b887, bot: 0x16364c, sun: 0xffbe85, sunI: 1.82, hSky: 0xfbd6a8, hGnd: 0x2e3b4e, hI: 0.76, gold: 0.96, blue: 0.05, night: 0.12, exp: 1.00 },
-    { m: 440,  top: 0x2a68ac, hor: 0xcde4f7, bot: 0x143a52, sun: 0xffeed9, sunI: 2.02, hSky: 0xdceeff, hGnd: 0x334155, hI: 0.84, gold: 0.18, blue: 0.00, night: 0.00, exp: 1.02 },
-    { m: 600,  top: 0x2565ab, hor: 0xd3e8f8, bot: 0x12384f, sun: 0xfff7ea, sunI: 2.12, hSky: 0xe0f1fe, hGnd: 0x364457, hI: 0.88, gold: 0.00, blue: 0.00, night: 0.00, exp: 1.02 },
-    { m: 780,  top: 0x1f5ea6, hor: 0xd6ebfa, bot: 0x133b54, sun: 0xfffaf0, sunI: 2.18, hSky: 0xe2f2ff, hGnd: 0x3b495e, hI: 0.90, gold: 0.00, blue: 0.00, night: 0.00, exp: 1.00 },
-    { m: 960,  top: 0x2c67a6, hor: 0xdce8f2, bot: 0x15394f, sun: 0xffebd1, sunI: 1.98, hSky: 0xddebfd, hGnd: 0x334155, hI: 0.82, gold: 0.24, blue: 0.00, night: 0.00, exp: 1.02 },
-    { m: 1035, top: 0x33598f, hor: 0xf4a874, bot: 0x183148, sun: 0xffb878, sunI: 1.88, hSky: 0xfcd8a4, hGnd: 0x2e394d, hI: 0.74, gold: 1.00, blue: 0.04, night: 0.34, exp: 1.01 },
-    { m: 1070, top: 0x1f396b, hor: 0xd97c68, bot: 0x122338, sun: 0xff9666, sunI: 1.22, hSky: 0xb89ec9, hGnd: 0x232d40, hI: 0.66, gold: 0.65, blue: 0.55, night: 0.50, exp: 1.03 },
-    { m: 1095, top: 0x0b1c3d, hor: 0x3a5e8c, bot: 0x081326, sun: 0x7da8e0, sunI: 0.72, hSky: 0x3b649c, hGnd: 0x152033, hI: 0.64, gold: 0.14, blue: 1.00, night: 0.65, exp: 1.08 },
-    { m: 1135, top: 0x061024, hor: 0x162b4a, bot: 0x040a16, sun: 0x86b0e6, sunI: 0.55, hSky: 0x234169, hGnd: 0x0f182a, hI: 0.56, gold: 0.00, blue: 0.28, night: 0.88, exp: 1.05 },
-    { m: 1230, top: 0x040914, hor: 0x0e1d33, bot: 0x030710, sun: 0x89b4ea, sunI: 0.50, hSky: 0x1d385c, hGnd: 0x0c1322, hI: 0.54, gold: 0.00, blue: 0.00, night: 0.95, exp: 1.04 },
-    { m: 1440, top: 0x040914, hor: 0x0e1d33, bot: 0x030710, sun: 0x89b4ea, sunI: 0.50, hSky: 0x1d385c, hGnd: 0x0c1322, hI: 0.54, gold: 0.00, blue: 0.00, night: 0.96, exp: 1.04 },
+    { m: 0,    top: 0x030814, hor: 0x0a182e, bot: 0x02050d, sun: 0x7ca7e0, sunI: 0.24, hSky: 0x162e4f, hGnd: 0x070d18, hI: 0.26, gold: 0.00, blue: 0.00, night: 0.96, exp: 1.02 },
+    { m: 300,  top: 0x061022, hor: 0x142642, bot: 0x040914, sun: 0x90b3e4, sunI: 0.34, hSky: 0x1d385c, hGnd: 0x0b1322, hI: 0.34, gold: 0.14, blue: 0.42, night: 0.72, exp: 1.02 },
+    { m: 365,  top: 0x2b558e, hor: 0xf7b986, bot: 0x143348, sun: 0xffba7f, sunI: 1.88, hSky: 0xfcd5a4, hGnd: 0x2a3647, hI: 0.72, gold: 0.98, blue: 0.05, night: 0.12, exp: 0.99 },
+    { m: 440,  top: 0x2362a8, hor: 0xcbe3f7, bot: 0x12364d, sun: 0xffeed9, sunI: 2.04, hSky: 0xdceeff, hGnd: 0x313f52, hI: 0.84, gold: 0.16, blue: 0.00, night: 0.00, exp: 1.00 },
+    { m: 600,  top: 0x1d5ca6, hor: 0xd0e7f8, bot: 0x10354b, sun: 0xfff7ea, sunI: 2.15, hSky: 0xe0f1fe, hGnd: 0x344254, hI: 0.88, gold: 0.00, blue: 0.00, night: 0.00, exp: 1.00 },
+    { m: 780,  top: 0x1855a0, hor: 0xd4eaf9, bot: 0x113850, sun: 0xfffaf0, sunI: 2.20, hSky: 0xe2f2ff, hGnd: 0x39475c, hI: 0.90, gold: 0.00, blue: 0.00, night: 0.00, exp: 0.98 },
+    { m: 960,  top: 0x2661a3, hor: 0xdbe7f2, bot: 0x13364c, sun: 0xffead0, sunI: 2.00, hSky: 0xdcebfd, hGnd: 0x313f52, hI: 0.82, gold: 0.24, blue: 0.00, night: 0.00, exp: 1.00 },
+    { m: 1035, top: 0x2e518a, hor: 0xf6a36a, bot: 0x162d42, sun: 0xffb26b, sunI: 1.90, hSky: 0xfcd59c, hGnd: 0x2b3648, hI: 0.70, gold: 1.00, blue: 0.05, night: 0.34, exp: 1.00 },
+    { m: 1070, top: 0x1a3264, hor: 0xd6745e, bot: 0x0f1f33, sun: 0xff8e5c, sunI: 1.12, hSky: 0xb195c4, hGnd: 0x1d2738, hI: 0.56, gold: 0.68, blue: 0.62, night: 0.52, exp: 1.01 },
+    { m: 1095, top: 0x091836, hor: 0x32527d, bot: 0x060f1f, sun: 0x76a2dc, sunI: 0.54, hSky: 0x31568a, hGnd: 0x101a2c, hI: 0.48, gold: 0.14, blue: 1.00, night: 0.68, exp: 1.05 },
+    { m: 1135, top: 0x050d20, hor: 0x122440, bot: 0x030812, sun: 0x7ca7e0, sunI: 0.32, hSky: 0x1c3559, hGnd: 0x0a1220, hI: 0.32, gold: 0.00, blue: 0.30, night: 0.90, exp: 1.03 },
+    { m: 1230, top: 0x030814, hor: 0x0a182e, bot: 0x02050d, sun: 0x7ca7e0, sunI: 0.24, hSky: 0x162e4f, hGnd: 0x070d18, hI: 0.26, gold: 0.00, blue: 0.00, night: 0.95, exp: 1.02 },
+    { m: 1440, top: 0x030814, hor: 0x0a182e, bot: 0x02050d, sun: 0x7ca7e0, sunI: 0.24, hSky: 0x162e4f, hGnd: 0x070d18, hI: 0.26, gold: 0.00, blue: 0.00, night: 0.96, exp: 1.02 },
   ];
 
   const _cA = new THREE.Color();
@@ -53,13 +55,12 @@
   }
 
   function computeSunDirection(minutes) {
-    // Mặt trời mọc hướng Đông (+X) ~05:30 (330), đỉnh thiên đỉnh ~12:00 (720), lặn hướng Tây (-X) ~18:10 (1090)
     const daySpan = 1090 - 330;
     const isDayArc = minutes >= 320 && minutes <= 1105;
     if (isDayArc) {
       const u = clamp01((minutes - 330) / daySpan);
-      const elevAngle = Math.sin(u * Math.PI) * 1.18 + 0.045; // ~2.6 deg lúc chân trời -> ~70 deg giữa trưa
-      const azim = Math.PI * (0.04 + u * 0.92); // Đông (+X) vòng qua Nam (+Z) sang Tây (-X)
+      const elevAngle = Math.sin(u * Math.PI) * 1.18 + 0.045;
+      const azim = Math.PI * (0.04 + u * 0.92);
       const cosEl = Math.cos(elevAngle);
       return new THREE.Vector3(
         Math.cos(azim) * cosEl,
@@ -67,8 +68,9 @@
         Math.sin(azim) * cosEl * 0.62
       ).normalize();
     }
-    // Ban đêm: ánh trăng dịu giữ góc chiếu hợp lý để nổi khối núi Sơn Trà & Bà Nà
-    const nightT = minutes > 1105 ? (minutes - 1105) / (1440 - 1105 + 320) : (minutes + (1440 - 1105)) / (1440 - 1105 + 320);
+    const nightT = minutes > 1105
+      ? (minutes - 1105) / (1440 - 1105 + 320)
+      : (minutes + (1440 - 1105)) / (1440 - 1105 + 320);
     const moonAz = 0.55 + nightT * 1.45;
     const moonEl = 0.34 + 0.14 * Math.sin(nightT * Math.PI);
     return new THREE.Vector3(
@@ -94,7 +96,6 @@
     }
     const span = Math.max(1, k1.m - k0.m);
     const lin = clamp01((m - k0.m) / span);
-    // Pha trộn cosine giúp chuyển sắc thái bình minh / hoàng hôn / giờ xanh mềm mại
     const t = 0.5 - 0.5 * Math.cos(lin * Math.PI);
 
     const autoNight = k0.night + (k1.night - k0.night) * t;
@@ -104,8 +105,6 @@
     const goldenFactor = clamp01(k0.gold + (k1.gold - k0.gold) * t);
     const blueHourFactor = clamp01(k0.blue + (k1.blue - k0.blue) * t);
     const sunDir = computeSunDirection(m);
-
-    // Đĩa mặt trời ẩn dần khi bước sâu vào Giờ Xanh & Đêm
     const sunDayMask = smoothstep(322, 348, m) * (1.0 - smoothstep(1078, 1112, m));
 
     const topColor = lerpHexColor(k0.top, k1.top, t);
@@ -115,7 +114,8 @@
     const hemiSky = lerpHexColor(k0.hSky, k1.hSky, t);
     const hemiGround = lerpHexColor(k0.hGnd, k1.hGnd, t);
 
-    const fogDensity = 0.0000028 + (fog / 100) * 0.0000152 + goldenFactor * 0.0000012;
+    // Sương mù chân trời dịu hơn, giữ sắc nét núi Bà Nà & Sơn Trà từ 26 km
+    const fogDensity = 0.0000024 + (fog / 100) * 0.0000138 + goldenFactor * 0.0000015;
 
     return {
       minutes: m,
@@ -139,12 +139,12 @@
     };
   }
 
-  // ==================== 2. BẦU TRỜI VẬT LÝ (RAYLEIGH / MIE / MÂY FBM / SAO) ====================
+  // ==================== 2. BẦU TRỜI QUANG HỌC + MÂY THỂ TÍCH FBM 4-OCTAVE (v38) ====================
   function createPhysicalSkyDome() {
     const uniforms = {
-      topColor: { value: new THREE.Color(0x2565ab) },
-      horizonColor: { value: new THREE.Color(0xd3e8f8) },
-      bottomColor: { value: new THREE.Color(0x12384f) },
+      topColor: { value: new THREE.Color(0x1d5ca6) },
+      horizonColor: { value: new THREE.Color(0xd0e7f8) },
+      bottomColor: { value: new THREE.Color(0x10354b) },
       uSunDir: { value: new THREE.Vector3(0.55, 0.72, 0.42).normalize() },
       uSunColor: { value: new THREE.Color(0xfff7ea) },
       uTime: { value: 0.0 },
@@ -193,18 +193,18 @@
       '  vec2 i = floor(p);',
       '  vec2 f = fract(p);',
       '  vec2 u = f * f * (3.0 - 2.0 * f);',
-      '  float a = hash21(i);',
-      '  float b = hash21(i + vec2(1.0, 0.0));',
-      '  float c = hash21(i + vec2(0.0, 1.0));',
-      '  float d = hash21(i + vec2(1.0, 1.0));',
-      '  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);',
+      '  return mix(',
+      '    mix(hash21(i), hash21(i + vec2(1.0, 0.0)), u.x),',
+      '    mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), u.x),',
+      '    u.y',
+      '  );',
       '}',
       '',
-      'float fbm3(vec2 p) {',
+      'float fbm4(vec2 p) {',
       '  float v = 0.0;',
       '  float a = 0.5;',
       '  mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);',
-      '  for (int i = 0; i < 3; i++) {',
+      '  for (int i = 0; i < 4; i++) {',
       '    v += a * noise2D(p);',
       '    p = rot * p * 2.04 + vec2(17.1, 31.7);',
       '    a *= 0.5;',
@@ -230,64 +230,79 @@
       '  vec3 dir = normalize(vWorldDir);',
       '  vec3 sunDir = normalize(uSunDir);',
       '  float h = dir.y;',
+      '  float up = clamp(h, 0.0, 1.0);',
       '',
-      '  // Nền Rayleigh chuyển sắc mượt về chân trời (tránh pow(0.0, y) sinh NaN trên ANGLE D3D11)',
+      '  // Tán xạ Rayleigh 3 dải màu (chân trời -> trung thiên -> thiên đỉnh) giàu chiều sâu quang học',
+      '  vec3 midTint = mix(horizonColor, topColor, 0.42);',
       '  vec3 skyCol = h >= 0.0',
-      '    ? mix(horizonColor, topColor, pow(max(clamp(h, 0.0, 1.0), 1e-4), 0.54))',
+      '    ? mix(mix(horizonColor, midTint, smoothstep(0.0, 0.22, up)), topColor, smoothstep(0.16, 0.78, up))',
       '    : mix(horizonColor, bottomColor, smoothstep(0.0, 0.28, -h));',
       '',
       '  float sunCos = max(1e-4, dot(dir, sunDir));',
       '  float aboveHor = smoothstep(-0.04, 0.08, h);',
+      '  float dayFactor = clamp(1.0 - uSkyDarkness, 0.0, 1.0);',
       '',
-      '  // Tán xạ chân trời ấm áp bình minh / hoàng hôn',
-      '  float horBand = pow(max(1.0 - clamp(abs(h), 0.0, 1.0), 1e-4), 5.0);',
-      '  float azGlow = pow(max(1e-4, dot(normalize(vec3(dir.x, 0.0, dir.z) + vec3(1e-5)), normalize(vec3(sunDir.x, 0.0, sunDir.z) + vec3(1e-5)))), 2.2);',
-      '  skyCol += uSunColor * (horBand * (0.14 + 0.32 * azGlow) * uGoldenFactor * uSunVisibility);',
+      '  // Vành sáng tán xạ chân trời ấm áp bình minh Mỹ Khê / hoàng hôn Hải Vân',
+      '  float horBand = pow(max(1.0 - clamp(abs(h), 0.0, 1.0), 1e-4), 4.6);',
+      '  float azGlow = pow(max(1e-4, dot(normalize(vec3(dir.x, 0.0, dir.z) + vec3(1e-5)), normalize(vec3(sunDir.x, 0.0, sunDir.z) + vec3(1e-5)))), 2.0);',
+      '  skyCol += uSunColor * (horBand * (0.16 + 0.36 * azGlow) * uGoldenFactor * uSunVisibility);',
       '',
-      '  // Tán xạ Mie + đĩa Mặt trời thật',
-      '  float mieWide = pow(sunCos, 10.0) * 0.18;',
-      '  float mieTight = pow(sunCos, 96.0) * 0.48;',
+      '  // Ánh sáng đô thị ấm cực nhẹ ở đường chân trời ban đêm',
+      '  if (uSkyDarkness > 0.22) {',
+      '    float nGlow = smoothstep(0.22, 0.85, uSkyDarkness) * exp(-abs(h) * 14.0);',
+      '    float gNoise = 0.55 + 0.45 * noise2D(dir.xz * 3.4);',
+      '    skyCol += vec3(0.22, 0.14, 0.08) * nGlow * gNoise * 0.58;',
+      '  }',
+      '',
+      '  // Tán xạ Mie 3 tầng + đĩa Mặt trời sắc nét (an toàn NaN ANGLE D3D11)',
+      '  float mieWide = pow(sunCos, 9.0) * 0.22;',
+      '  float mieMid = pow(sunCos, 64.0) * 0.38;',
+      '  float mieTight = pow(sunCos, 360.0) * 0.82;',
       '  float sunDisc = smoothstep(0.99945, 0.99982, sunCos);',
-      '  vec3 sunGlow = uSunColor * (mieWide + mieTight) * aboveHor * uSunVisibility;',
-      '  vec3 sunCore = mix(uSunColor, vec3(1.0, 0.98, 0.92), 0.65) * (sunDisc * 1.45 * aboveHor * uSunVisibility);',
+      '  vec3 sunGlow = uSunColor * (mieWide + mieMid + mieTight) * aboveHor * uSunVisibility;',
+      '  vec3 sunCore = mix(uSunColor, vec3(1.0, 0.98, 0.92), 0.65) * (sunDisc * 1.40 * aboveHor * uSunVisibility);',
       '  skyCol += sunGlow + sunCore;',
       '',
-      '  // 2 lớp mây thủ tục FBM nhẹ trôi chậm',
-      '  float cloudFade = smoothstep(0.015, 0.17, h);',
+      '  // Mây thể tích Domain-Warped FBM 4-octave tự đổ bóng (ported từ HCMC pbr_studio_engine v3.20+)',
       '  float cloudMask = 0.0;',
-      '  if (cloudFade > 0.001) {',
-      '    vec2 cloudUv = dir.xz / (h + 0.14);',
-      '    float c1 = fbm3(cloudUv * 0.72 + vec2(uTime * 0.0055, uTime * 0.0022));',
-      '    float c2 = fbm3(cloudUv * 1.45 - vec2(uTime * 0.0090, -uTime * 0.0038));',
-      '    float d1 = smoothstep(0.47, 0.78, c1);',
-      '    float d2 = smoothstep(0.52, 0.84, c2);',
-      '    float combined = clamp(d1 * 0.68 + d2 * 0.42, 0.0, 1.0) * cloudFade;',
-      '    cloudMask = combined;',
+      '  if (h > 0.004) {',
+      '    vec2 cUv = (dir.xz / (h + 0.22)) * 0.82 + vec2(uTime * 0.0065, uTime * 0.0028);',
+      '    vec2 warp = vec2(fbm4(cUv * 0.55 + vec2(3.1, 7.4)), fbm4(cUv * 0.55 + vec2(8.6, 2.3)));',
+      '    float cDens = fbm4(cUv + warp * 0.52);',
+      '    float cFine = fbm4(cUv * 2.15 - vec2(uTime * 0.0045, 0.0));',
+      '    float cov = smoothstep(0.39, 0.72, cDens * 0.74 + cFine * 0.26);',
+      '    float litSample = fbm4(cUv + warp * 0.52 + sunDir.xz * 0.14);',
+      '    float selfShadow = clamp(0.60 + (cDens - litSample) * 2.25, 0.30, 1.12);',
       '',
-      '    vec3 cloudBase = mix(vec3(0.92, 0.95, 0.99), vec3(0.82, 0.87, 0.94), d2);',
-      '    vec3 cloudGold = mix(vec3(0.96, 0.62, 0.42), vec3(1.0, 0.84, 0.56), pow(sunCos, 3.0));',
-      '    vec3 cloudBlue = vec3(0.20, 0.31, 0.50);',
-      '    vec3 cloudNight = vec3(0.06, 0.10, 0.18);',
-      '    vec3 cloudCol = mix(cloudBase, cloudGold, uGoldenFactor * 0.85);',
-      '    cloudCol = mix(cloudCol, cloudBlue, uBlueHourFactor * 0.78);',
-      '    cloudCol = mix(cloudCol, cloudNight, clamp(uSkyDarkness * 0.92, 0.0, 0.94));',
-      '    // Viền sáng tán xạ mặt trời qua mép mây',
-      '    cloudCol += uSunColor * (pow(sunCos, 12.0) * 0.42 * (1.0 - d1 * 0.5) * uSunVisibility);',
-      '    skyCol = mix(skyCol, cloudCol, combined * mix(0.58, 0.34, uSkyDarkness));',
+      '    vec3 cLitDay = mix(vec3(1.00, 0.99, 0.98), vec3(1.00, 0.78, 0.54), uGoldenFactor * 0.88);',
+      '    vec3 cShadeDay = mix(vec3(0.60, 0.72, 0.86), vec3(0.55, 0.41, 0.52), uGoldenFactor * 0.85);',
+      '    vec3 cLitNight = vec3(0.11, 0.17, 0.28);',
+      '    vec3 cShadeNight = vec3(0.04, 0.07, 0.14);',
+      '    vec3 cloudLit = mix(cLitNight, cLitDay, pow(max(dayFactor, 1e-4), 0.75));',
+      '    vec3 cloudShade = mix(cShadeNight, cShadeDay, pow(max(dayFactor, 1e-4), 0.75));',
+      '    cloudLit = mix(cloudLit, vec3(0.26, 0.38, 0.58), uBlueHourFactor * 0.55);',
+      '    cloudShade = mix(cloudShade, vec3(0.11, 0.18, 0.34), uBlueHourFactor * 0.55);',
+      '',
+      '    vec3 cloudCol = mix(cloudShade, cloudLit, selfShadow);',
+      '    cloudCol += uSunColor * (pow(sunCos, 14.0) * 0.38 * uSunVisibility * (1.0 - cov * 0.45));',
+      '    float cloudFade = smoothstep(0.008, 0.085, h) * (1.0 - smoothstep(0.76, 0.99, h) * 0.32);',
+      '    float cloudVis = cov * cloudFade * mix(0.26, 0.84, clamp(dayFactor + uGoldenFactor * 0.35, 0.0, 1.0));',
+      '    cloudMask = cloudVis;',
+      '    skyCol = mix(skyCol, cloudCol, cloudVis);',
       '  }',
       '',
-      '  // Bầu trời sao lấp lánh mềm mại khi nightFactor > 0.35',
-      '  float starStrength = smoothstep(0.35, 0.82, max(uNightFactor, uSkyDarkness * 0.9));',
+      '  // Bầu trời sao 2 lớp lấp lánh dịu ban đêm',
+      '  float starStrength = smoothstep(0.32, 0.80, max(uNightFactor, uSkyDarkness * 0.92));',
       '  if (starStrength > 0.001 && h > 0.02) {',
-      '    float s1 = starLayer(dir, 145.0, 0.986, uTime);',
-      '    float s2 = starLayer(dir, 240.0, 0.991, uTime * 1.25);',
-      '    float stars = (s1 * 0.85 + s2 * 0.55) * smoothstep(0.03, 0.25, h) * (1.0 - cloudMask * 0.85);',
-      '    skyCol += vec3(0.84, 0.91, 1.0) * stars * starStrength * 0.95;',
+      '    float s1 = starLayer(dir, 145.0, 0.985, uTime);',
+      '    float s2 = starLayer(dir, 240.0, 0.990, uTime * 1.25);',
+      '    float stars = (s1 * 0.90 + s2 * 0.58) * smoothstep(0.03, 0.24, h) * (1.0 - cloudMask * 0.85);',
+      '    skyCol += vec3(0.84, 0.91, 1.0) * stars * starStrength * 1.05;',
       '  }',
       '',
-      '  // Khóa đường chân trời hòa tuyệt đối về horizonColor (khớp scene.fog.color)',
-      '  float horLock = 1.0 - smoothstep(0.0, 0.028, abs(h));',
-      '  skyCol = mix(skyCol, horizonColor, horLock * 0.72);',
+      '  // Hòa sương chân trời mượt tuyệt đối khớp scene.fog.color',
+      '  float horLock = 1.0 - smoothstep(0.0, 0.036, abs(h));',
+      '  skyCol = mix(skyCol, horizonColor, horLock * 0.82);',
       '',
       '  gl_FragColor = vec4(skyCol, 1.0);',
       '}',
@@ -311,9 +326,7 @@
     mesh.frustumCulled = false;
 
     function update(sunDir, moodState, elapsedSec) {
-      if (sunDir) {
-        uniforms.uSunDir.value.copy(sunDir).normalize();
-      }
+      if (sunDir) uniforms.uSunDir.value.copy(sunDir).normalize();
       if (moodState) {
         if (moodState.topColor) uniforms.topColor.value.copy(moodState.topColor);
         if (moodState.horizonColor) uniforms.horizonColor.value.copy(moodState.horizonColor);
@@ -325,9 +338,7 @@
         if (typeof moodState.blueHourFactor === 'number') uniforms.uBlueHourFactor.value = moodState.blueHourFactor;
         if (typeof moodState.sunVisibility === 'number') uniforms.uSunVisibility.value = moodState.sunVisibility;
       }
-      if (typeof elapsedSec === 'number') {
-        uniforms.uTime.value = elapsedSec;
-      }
+      if (typeof elapsedSec === 'number') uniforms.uTime.value = elapsedSec;
     }
 
     return { mesh: mesh, uniforms: uniforms, update: update };
@@ -340,7 +351,6 @@
       try { pmrem.compileEquirectangularShader(); } catch (e) {}
     }
 
-    // Dùng DataTexture equirectangular 128x64 kết hợp fromEquirectangular để miễn nhiễm 100% với NaN và logdepthbuf
     const width = 128;
     const height = 64;
     const data = new Uint8Array(width * height * 4);
@@ -354,9 +364,9 @@
     equiTex.generateMipmaps = false;
 
     const _sunDir = new THREE.Vector3(0.55, 0.72, 0.42).normalize();
-    const _top = new THREE.Color(0x2565ab);
-    const _hor = new THREE.Color(0xd3e8f8);
-    const _bot = new THREE.Color(0x16384d);
+    const _top = new THREE.Color(0x1d5ca6);
+    const _hor = new THREE.Color(0xd0e7f8);
+    const _bot = new THREE.Color(0x10354b);
     const _sun = new THREE.Color(0xfff7ea);
 
     let currentRT = null;
@@ -377,7 +387,7 @@
       const sz = _sunDir.z;
 
       for (let y = 0; y < height; y++) {
-        const v = (y + 0.5) / height; // 0 = đáy (-Y), 1 = đỉnh (+Y)
+        const v = (y + 0.5) / height;
         const lat = (v - 0.5) * Math.PI;
         const dy = Math.sin(lat);
         const cosLat = Math.cos(lat);
@@ -390,9 +400,9 @@
           baseB = _hor.b + (_top.b - _hor.b) * k;
         } else {
           const k = smoothstep(0.0, 0.42, -dy);
-          const gndR = _hor.r * 0.55;
-          const gndG = _hor.g * 0.58;
-          const gndB = _hor.b * 0.62;
+          const gndR = _hor.r * 0.48;
+          const gndG = _hor.g * 0.52;
+          const gndB = _hor.b * 0.58;
           baseR = gndR + (_bot.r - gndR) * k;
           baseG = gndG + (_bot.g - gndG) * k;
           baseB = gndB + (_bot.b - gndB) * k;
@@ -405,7 +415,7 @@
           const dz = cosLat * Math.sin(phi);
 
           const dotS = Math.max(0, dx * sx + dy * sy + dz * sz);
-          const glow = (Math.pow(dotS, 14) * 0.35 + Math.pow(dotS, 96) * 1.15) * sunStrength;
+          const glow = (Math.pow(dotS, 14) * 0.32 + Math.pow(dotS, 96) * 1.10) * sunStrength;
 
           const r = clamp01(baseR + _sun.r * glow);
           const g = clamp01(baseG + _sun.g * glow);
@@ -446,17 +456,15 @@
       if (moodState.bottomColor) _bot.copy(moodState.bottomColor);
       if (moodState.sunColor) _sun.copy(moodState.sunColor);
 
-      const sunVis = typeof moodState.sunVisibility === 'number' ? moodState.sunVisibility : (1 - nf * 0.7);
-      const sunStrength = 0.25 + 1.15 * sunVis;
+      const sunVis = typeof moodState.sunVisibility === 'number' ? moodState.sunVisibility : (1 - nf * 0.78);
+      const sunStrength = 0.14 + 1.18 * sunVis;
       paintEquirectangular(sunStrength);
 
       const nextRT = pmrem.fromEquirectangular(equiTex);
       const prevRT = currentRT;
       currentRT = nextRT;
       scene.environment = nextRT.texture;
-      if (prevRT && typeof prevRT.dispose === 'function') {
-        prevRT.dispose();
-      }
+      if (prevRT && typeof prevRT.dispose === 'function') prevRT.dispose();
 
       lastBakeAt = now;
       lastMinutes = mins;
@@ -477,9 +485,11 @@
     return { update: update, dispose: dispose };
   }
 
-  // ==================== 4. MẶT BIỂN ĐÀ NẴNG FRESNEL + SÓNG + LẤP LÁNH (CHỐNG MOIRÉ & Z-FIGHTING) ====================
+  // ==================== 4. MẶT BIỂN VỊNH ĐÀ NẴNG – MỸ KHÊ – SÔNG HÀN v38 ====================
+  // - Sóng phi tuần hoàn Domain-Warped FBM (0% vằn sọc chéo, 0% Moiré từ 26 km)
+  // - Dải nước nông ngọc bích ven Mỹ Khê / Bãi Bụt / Sơn Trà -> lam thẫm ngoài khơi
+  // - Phản xạ LED đổi màu tinh tế của 4 cầu: Cầu Rồng, Sông Hàn, Trần Thị Lý, Thuận Phước
   function createRealisticSeaMesh() {
-    // Đĩa biển lớn 160x160 km (hòa tròn vô tận ở rìa xa) tương thích camera.far = 160000
     const seaGeo = new THREE.PlaneGeometry(160000, 160000, 96, 96);
     seaGeo.rotateX(-Math.PI / 2);
 
@@ -488,12 +498,14 @@
       uTime: { value: 0.0 },
       uSunDir: { value: new THREE.Vector3(0.55, 0.72, 0.42).normalize() },
       uSunColor: { value: new THREE.Color(0xfff7ea) },
-      uTopColor: { value: new THREE.Color(0x2565ab) },
-      uHorizonColor: { value: new THREE.Color(0xd3e8f8) },
-      uDeepColor: { value: new THREE.Color(0x094769) },
-      uShallowColor: { value: new THREE.Color(0x137d9e) },
+      uTopColor: { value: new THREE.Color(0x1d5ca6) },
+      uHorizonColor: { value: new THREE.Color(0xd0e7f8) },
+      uDeepColor: { value: new THREE.Color(0x052d52) },
+      uShallowColor: { value: new THREE.Color(0x0fa8a8) },
+      uTurquoiseColor: { value: new THREE.Color(0x18c4b4) },
       uCameraPos: { value: new THREE.Vector3(7800, 12000, 24000) },
       uNightFactor: { value: 0.0 },
+      uSkyDarkness: { value: 0.0 },
       uGoldenFactor: { value: 0.0 },
       uSunSpecStrength: { value: 1.0 },
     };
@@ -510,15 +522,13 @@
       'varying float vWaveCrest;',
       'void main() {',
       '  vec4 worldPosition = modelMatrix * vec4(position, 1.0);',
-      '  // Giảm biên độ sóng hình học theo khoảng cách để 0% Z-fighting tại bờ biển và lòng sông hẹp',
       '  float distToCam = length(uCameraPos - worldPosition.xyz);',
-      '  float waveAmp = exp(-distToCam * 0.00028);',
-      '  float w1 = sin(worldPosition.x * 0.0065 + worldPosition.z * 0.0038 + uTime * 0.95) * 0.045;',
-      '  float w2 = cos(worldPosition.x * 0.0042 - worldPosition.z * 0.0085 + uTime * 0.78) * 0.035;',
-      '  float waveH = (w1 + w2) * waveAmp;',
-      '  worldPosition.y += waveH;',
+      '  float waveAmp = exp(-distToCam * 0.00032);',
+      '  float w1 = sin(worldPosition.x * 0.0048 + worldPosition.z * 0.0031 + uTime * 0.75) * 0.04;',
+      '  float w2 = cos(worldPosition.x * 0.0035 - worldPosition.z * 0.0061 + uTime * 0.62) * 0.03;',
+      '  worldPosition.y += (w1 + w2) * waveAmp;',
       '  vWorldPos = worldPosition.xyz;',
-      '  vWaveCrest = (w1 + w2) * 2.5;',
+      '  vWaveCrest = (w1 + w2) * 2.4;',
       '  vec4 mvPosition = viewMatrix * worldPosition;',
       '  gl_Position = projectionMatrix * mvPosition;',
       '  #include <logdepthbuf_vertex>',
@@ -537,8 +547,10 @@
       'uniform vec3 uHorizonColor;',
       'uniform vec3 uDeepColor;',
       'uniform vec3 uShallowColor;',
+      'uniform vec3 uTurquoiseColor;',
       'uniform vec3 uCameraPos;',
       'uniform float uNightFactor;',
+      'uniform float uSkyDarkness;',
       'uniform float uGoldenFactor;',
       'uniform float uSunSpecStrength;',
       'varying vec3 vWorldPos;',
@@ -546,15 +558,36 @@
       '',
       'float hash21(vec2 p) {',
       '  p = fract(p * vec2(127.1, 311.7));',
-      '  p += dot(p, p + 34.5);',
+      '  p += dot(p, p + 34.23);',
       '  return fract(p.x * p.y);',
       '}',
       '',
-      'float waveNoise(vec2 p) {',
+      'float wNoise(vec2 p) {',
       '  vec2 i = floor(p);',
       '  vec2 f = fract(p);',
       '  vec2 u = f * f * (3.0 - 2.0 * f);',
-      '  return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), u.x), mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), u.x), u.y);',
+      '  return mix(',
+      '    mix(hash21(i), hash21(i + vec2(1.0, 0.0)), u.x),',
+      '    mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), u.x),',
+      '    u.y',
+      '  );',
+      '}',
+      '',
+      'float wFbm3(vec2 p) {',
+      '  float s = 0.0;',
+      '  float a = 0.5;',
+      '  mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);',
+      '  for (int i = 0; i < 3; i++) {',
+      '    s += a * wNoise(p);',
+      '    p = rot * p * 2.07 + vec2(11.3, 27.9);',
+      '    a *= 0.5;',
+      '  }',
+      '  return s;',
+      '}',
+      '',
+      'float bridgePool(vec2 p, vec2 c, vec2 rad) {',
+      '  vec2 d = (p - c) / rad;',
+      '  return exp(-dot(d, d));',
       '}',
       '',
       'void main() {',
@@ -564,79 +597,138 @@
       '  float distToCam = length(toCam);',
       '  vec3 V = toCam / max(distToCam, 0.001);',
       '  vec3 L = normalize(uSunDir);',
-      '',
-      '  // Suy giảm mạnh chi tiết gợn sóng theo cự ly để xóa sạch vân Moiré / aliasing khi nhìn toàn cảnh 26 km',
-      '  float swellFade = 1.0 - smoothstep(14000.0, 52000.0, distToCam);',
-      '  float detailFade = exp(-distToCam * 0.00018);',
-      '  float microFade = exp(-distToCam * 0.00045);',
       '  vec2 p = vWorldPos.xz;',
-      '  float dx = 0.0;',
-      '  float dz = 0.0;',
+      '  float dayW = clamp(1.0 - uSkyDarkness, 0.0, 1.0);',
       '',
-      '  float p1 = p.x * 0.0055 + p.y * 0.0028 + uTime * 0.90;',
-      '  dx += cos(p1) * 0.024 * swellFade;',
-      '  dz += cos(p1) * 0.012 * swellFade;',
+      '  // Suy giảm mượt theo cự ly -> 0% vân Moiré ở toàn cảnh 26 km, 0% sọc chéo ở cự ly gần',
+      '  float swellFade = 1.0 - smoothstep(10000.0, 48000.0, distToCam);',
+      '  float midFade = 1.0 - smoothstep(2200.0, 13000.0, distToCam);',
+      '  float microFade = 1.0 - smoothstep(450.0, 3200.0, distToCam);',
       '',
-      '  float p2 = p.x * 0.0038 - p.y * 0.0072 + uTime * 0.72;',
-      '  dx += -sin(p2) * 0.018 * swellFade;',
-      '  dz += sin(p2) * 0.024 * swellFade;',
+      '  // Sóng phi tuần hoàn Domain-Warped FBM (ported từ HCMC pbr_studio_engine v6)',
+      '  vec2 warp = vec2(',
+      '    wFbm3(p * 0.0016 + vec2(uTime * 0.035, -uTime * 0.024)),',
+      '    wFbm3(p * 0.0016 + vec2(-uTime * 0.029, uTime * 0.038) + vec2(4.7, 9.2))',
+      '  );',
+      '  vec2 pSwell = p * 0.0036 + warp * 1.45 + vec2(uTime * 0.045, uTime * 0.022);',
+      '  float h0 = wFbm3(pSwell);',
+      '  float hX = wFbm3(pSwell + vec2(0.085, 0.0));',
+      '  float hZ = wFbm3(pSwell + vec2(0.0, 0.085));',
+      '  vec2 grad = vec2(h0 - hX, h0 - hZ) * (0.28 * swellFade);',
       '',
-      '  float p3 = p.x * 0.0140 + p.y * 0.0125 - uTime * 1.25;',
-      '  dx += cos(p3) * 0.016 * detailFade;',
-      '  dz += cos(p3) * 0.015 * detailFade;',
-      '',
-      '  // Gợn vi sóng đa hướng chỉ hiện ở cự ly gần & trung (0% Moiré từ xa)',
-      '  float r1 = 0.0;',
-      '  if (microFade > 0.015) {',
-      '    r1 = waveNoise(p * 0.042 + vec2(uTime * 0.25, -uTime * 0.16)) - 0.5;',
-      '    float r2 = waveNoise(p * 0.088 + vec2(-uTime * 0.20, uTime * 0.31)) - 0.5;',
-      '    dx += (r1 * 0.040 + r2 * 0.024) * microFade;',
-      '    dz += (r2 * 0.040 - r1 * 0.024) * microFade;',
+      '  float fineR = 0.5;',
+      '  if (midFade > 0.01) {',
+      '    vec2 pMid = p * 0.0145 - warp * 0.85 + vec2(-uTime * 0.075, uTime * 0.055);',
+      '    float m0 = wFbm3(pMid);',
+      '    float mX = wFbm3(pMid + vec2(0.11, 0.0));',
+      '    float mZ = wFbm3(pMid + vec2(0.0, 0.11));',
+      '    grad += vec2(m0 - mX, m0 - mZ) * (0.34 * midFade);',
+      '    fineR = m0;',
+      '  }',
+      '  if (microFade > 0.01) {',
+      '    vec2 pMicro = p * 0.052 + warp * 0.5 + vec2(uTime * 0.14, -uTime * 0.11);',
+      '    float r0 = wNoise(pMicro);',
+      '    float rX = wNoise(pMicro + vec2(0.18, 0.0));',
+      '    float rZ = wNoise(pMicro + vec2(0.0, 0.18));',
+      '    grad += vec2(r0 - rX, r0 - rZ) * (0.22 * microFade);',
+      '    fineR = mix(fineR, r0, 0.45);',
       '  }',
       '',
-      '  vec3 N = normalize(vec3(-dx, 1.0, -dz));',
+      '  vec3 N = normalize(vec3(grad.x, 1.0, grad.y));',
       '',
-      '  // Fresnel Schlick F0 = 0.025 (mềm mại cho mặt biển nhiệt đới)',
+      '  // Fresnel Schlick dịu mắt cho biển miền Trung',
       '  float ndotv = clamp(dot(N, V), 0.001, 0.9999);',
-      '  float fresnel = 0.025 + 0.975 * pow(max(1.0 - ndotv, 1e-4), 4.6);',
+      '  float fresnel = 0.025 + 0.975 * pow(max(1.0 - ndotv, 1e-4), 4.0);',
       '',
-      '  // Phản chiếu bầu trời đồng bộ với SkyDome',
       '  vec3 R = reflect(-V, N);',
       '  float ry = clamp(R.y, 0.0001, 1.0);',
       '  vec3 skyReflect = mix(uHorizonColor, uTopColor, pow(ry, 0.52));',
       '',
-      '  // Pha sắc xanh ngọc lam vịnh Đà Nẵng – Mỹ Khê ở vùng nước nông ven bờ',
-      '  float bayDx = (p.x - 4000.0) / 14500.0;',
-      '  float bayDz = (p.y - 2500.0) / 11500.0;',
-      '  float coastShallow = exp(-(bayDx * bayDx + bayDz * bayDz));',
-      '  float crestMix = clamp(smoothstep(-0.22, 0.26, vWaveCrest) * 0.32 * swellFade + coastShallow * 0.44, 0.0, 0.72);',
-      '  vec3 waterBody = mix(uDeepColor, uShallowColor, crestMix);',
-      '  vec3 col = mix(waterBody, skyReflect, clamp(fresnel * 0.86, 0.06, 0.88));',
+      '  // ---- Bản đồ độ sâu nông ngọc bích ven bờ Đà Nẵng (tọa độ thực world-index.json) ----',
+      '  // 1) Dải biển Mỹ Khê - Non Nước (dọc bờ Đông x ~ 10000..12400, z ~ 1400..13500)',
+      '  float myKheCoast = exp(-pow((p.x - 11400.0) / 2800.0, 2.0)) * smoothstep(100.0, 2200.0, p.y) * (1.0 - smoothstep(12500.0, 17500.0, p.y));',
+      '  // 2) Quanh Bán đảo Sơn Trà - Bãi Bụt - Bãi Bắc (x ~ 11500..18500, z ~ -3400..2200)',
+      '  float sonTraShelf = bridgePool(p, vec2(14200.0, -500.0), vec2(5800.0, 3900.0));',
+      '  float baiBacCove = bridgePool(p, vec2(16900.0, -2100.0), vec2(2600.0, 1800.0));',
+      '  // 3) Vịnh Đà Nẵng nông ven bờ Nguyễn Tất Thành - Liên Chiểu',
+      '  float bayInner = bridgePool(p, vec2(3200.0, -1800.0), vec2(6800.0, 4800.0)) * 0.72;',
+      '  // 4) Sông Hàn chảy giữa nội đô (x ~ 7600..8900, z ~ 600..8500)',
+      '  float hanRiverMask = exp(-pow((p.x - 8250.0) / 720.0, 2.0)) * smoothstep(-200.0, 1200.0, p.y) * (1.0 - smoothstep(8200.0, 11500.0, p.y));',
+      '  // Rìa ngoài khơi xa hơn x > 18000 hoặc z < -9000 chuyển hẳn sang xanh lam thẫm',
+      '  float offshoreFade = clamp(smoothstep(13800.0, 25000.0, p.x) + smoothstep(-5000.0, -15500.0, p.y), 0.0, 1.0);',
+      '  float shallowMask = clamp(max(max(myKheCoast * 0.95, max(sonTraShelf * 0.85, baiBacCove)), bayInner), 0.0, 1.0);',
+      '  shallowMask = mix(shallowMask * (1.0 - offshoreFade * 0.65), 0.65, hanRiverMask * 0.45);',
+      '  float turquoiseMask = clamp(myKheCoast * 0.82 + baiBacCove * 0.90 + sonTraShelf * 0.38, 0.0, 1.0) * (0.78 + 0.22 * h0);',
       '',
-      '  // Tia lấp lánh mặt trời (Sun Specular) mượt, tránh nháy chấm trắng ở xa',
+      '  vec3 waterBody = mix(uDeepColor, uShallowColor, clamp(shallowMask * 0.82 + smoothstep(-0.20, 0.28, vWaveCrest) * 0.16 * swellFade, 0.0, 0.88));',
+      '  waterBody = mix(waterBody, uTurquoiseColor, turquoiseMask * 0.48 * dayW);',
+      '  // Nền nước Sông Hàn hơi ngả xanh ngọc đậm sâu hơn',
+      '  waterBody = mix(waterBody, mix(vec3(0.012, 0.036, 0.068), vec3(0.035, 0.19, 0.24), dayW), hanRiverMask * 0.45);',
+      '  // Biến thiên tự nhiên nhẹ theo FBM swell (không phẳng đơn điệu)',
+      '  waterBody *= mix(0.86, 1.15, h0);',
+      '',
+      '  vec3 col = mix(waterBody, skyReflect, clamp(fresnel * mix(0.62, 0.82, dayW), 0.08, 0.86));',
+      '',
+      '  // Specular Mặt trời mượt, hạn chế nháy gắt',
       '  vec3 H = normalize(L + V);',
       '  float ndoth = max(1e-4, dot(N, H));',
-      '  float specTight = pow(ndoth, 180.0) * 1.15 * (0.35 + 0.65 * detailFade);',
-      '  float specBroad = pow(ndoth, 28.0) * 0.24;',
-      '  float sparkleMod = 0.80 + 0.20 * sin(r1 * 12.0 + uTime * 2.2);',
+      '  float specTight = pow(ndoth, 185.0) * 1.05 * (0.35 + 0.65 * midFade);',
+      '  float specBroad = pow(ndoth, 28.0) * 0.20;',
+      '  float sparkleMod = 0.82 + 0.18 * sin(fineR * 9.0 + uTime * 1.6);',
       '  col += uSunColor * (specTight * sparkleMod + specBroad) * uSunSpecStrength;',
       '',
-      '  // Ánh phản chiếu vàng ấm lung linh của đô thị ven biển & Sông Hàn ban đêm',
+      '  // ---- Ban đêm: Phản xạ ánh đèn LED 4 cầu biểu tượng Sông Hàn & bờ biển Mỹ Khê ----',
       '  if (uNightFactor > 0.02) {',
-      '    float dxShore = (p.x - 7200.0) / 8500.0;',
-      '    float dzShore = (p.y - 3800.0) / 11500.0;',
-      '    float shoreBand = exp(-(dxShore * dxShore)) * exp(-(dzShore * dzShore));',
-      '    float shimmerWave = smoothstep(0.18, 0.85, waveNoise(vec2(p.x * 0.008 + N.x * 1.4, p.y * 0.024 + uTime * 0.65)));',
-      '    float glint = pow(max(clamp(1.0 - abs(N.x * 1.4 + N.z * 1.1), 0.0, 1.0), 1e-4), 4.5);',
-      '    vec3 cityWarm = mix(vec3(1.0, 0.68, 0.24), vec3(1.0, 0.86, 0.52), shimmerWave);',
-      '    float nightGlow = uNightFactor * (0.08 + 0.58 * shoreBand) * (0.35 + 0.65 * fresnel) * shimmerWave * (0.45 + 0.55 * glint);',
-      '    col += cityWarm * nightGlow;',
+      '    float nightStr = smoothstep(0.02, 0.55, uNightFactor);',
+      '    float rippleBreak = smoothstep(0.28, 0.90, fineR * 0.62 + h0 * 0.38);',
+      '    float streaky = 0.35 + 0.65 * smoothstep(0.22, 0.85, wFbm3(vec2(p.x * 0.018, p.y * 0.055 + uTime * 0.45)));',
+      '    float shimmer = mix(0.28, (0.28 + 0.95 * rippleBreak) * streaky, max(midFade, 0.25));',
+      '    float reflBoost = 0.42 + 0.58 * fresnel;',
+      '',
+      '    // 1) Cầu Rồng (x=8288.7, z=4897.5): dải LED mảnh sắc nét Vàng rồng -> Xanh ngọc -> Lam/Đỏ lễ hội',
+      '    float pRong = bridgePool(p, vec2(8288.7, 4897.5), vec2(390.0, 155.0));',
+      '    float pRongHalo = bridgePool(p, vec2(8288.7, 4897.5), vec2(480.0, 320.0)) * 0.28;',
+      '    float rPhase = 0.5 + 0.5 * sin(uTime * 0.55);',
+      '    float rPhase2 = 0.5 + 0.5 * sin(uTime * 0.35 + 2.1);',
+      '    vec3 cRong = mix(vec3(1.00, 0.72, 0.20), vec3(0.20, 0.82, 0.96), smoothstep(0.62, 0.92, rPhase));',
+      '    cRong = mix(cRong, vec3(0.98, 0.34, 0.26), smoothstep(0.75, 0.96, rPhase2) * 0.45);',
+      '    col += cRong * ((pRong + pRongHalo) * nightStr * shimmer * reflBoost * 0.78);',
+      '',
+      '    // 2) Cầu Sông Hàn (x=8192.4, z=3662.1): Xanh lam cyan -> Tím dịu',
+      '    float pSH = bridgePool(p, vec2(8192.4, 3662.1), vec2(340.0, 140.0));',
+      '    float pSHHalo = bridgePool(p, vec2(8192.4, 3662.1), vec2(420.0, 260.0)) * 0.24;',
+      '    vec3 cSH = mix(vec3(0.18, 0.74, 1.00), vec3(0.62, 0.38, 0.98), 0.5 + 0.5 * sin(uTime * 0.48 + 1.2));',
+      '    col += cSH * ((pSH + pSHHalo) * nightStr * shimmer * reflBoost * 0.72);',
+      '',
+      '    // 3) Cầu Trần Thị Lý (x=8406.3, z=6088.3): Cánh buồm hồng cánh sen / vàng kim / xanh ngọc',
+      '    float pTTL = bridgePool(p, vec2(8406.3, 6088.3), vec2(400.0, 160.0));',
+      '    float pTTLHalo = bridgePool(p, vec2(8406.3, 6088.3), vec2(480.0, 280.0)) * 0.24;',
+      '    vec3 cTTL = mix(vec3(0.98, 0.36, 0.62), vec3(0.28, 0.88, 0.78), 0.5 + 0.5 * sin(uTime * 0.42 + 3.4));',
+      '    col += cTTL * ((pTTL + pTTLHalo) * nightStr * shimmer * reflBoost * 0.70);',
+      '',
+      '    // 4) Cầu Thuận Phước (x=7572.1, z=1146.6): Dây văng vàng ấm -> xanh ngọc',
+      '    float pTP = bridgePool(p, vec2(7572.1, 1146.6), vec2(820.0, 210.0));',
+      '    vec3 cTP = mix(vec3(1.00, 0.76, 0.34), vec3(0.22, 0.76, 0.94), 0.5 + 0.5 * sin(uTime * 0.38 + 4.8));',
+      '    col += cTP * (pTP * nightStr * shimmer * reflBoost * 0.68);',
+      '',
+      '    // Đèn đô thị ấm 2700K dọc 2 bờ Bạch Đằng - Trần Hưng Đạo & đường Võ Nguyên Giáp Mỹ Khê',
+      '    float riverside = exp(-pow((p.x - 8150.0) / 560.0, 2.0)) * smoothstep(200.0, 1200.0, p.y) * (1.0 - smoothstep(7400.0, 9600.0, p.y));',
+      '    float myKheGlow = exp(-pow((p.x - 10350.0) / 1150.0, 2.0)) * smoothstep(1400.0, 2600.0, p.y) * (1.0 - smoothstep(8000.0, 12500.0, p.y));',
+      '    float urbanTintMix = clamp(wFbm3(p * 0.0022 + vec2(1.9, 6.4)), 0.0, 1.0);',
+      '    vec3 urbanCol = mix(vec3(1.00, 0.66, 0.24), vec3(0.32, 0.74, 0.98), smoothstep(0.68, 0.95, urbanTintMix) * 0.55);',
+      '    col += urbanCol * (nightStr * (riverside * 0.28 + myKheGlow * 0.20) * shimmer * reflBoost);',
+      '',
+      '    // Ánh trăng xanh dịu nhẹ ngoài khơi',
+      '    vec3 moonDir = normalize(vec3(-0.35, 0.42, -0.55));',
+      '    vec3 moonH = normalize(moonDir + V);',
+      '    float moonSpec = pow(max(dot(N, moonH), 0.0), 88.0) * 0.16 + pow(max(dot(N, moonH), 0.0), 20.0) * 0.025;',
+      '    col += vec3(0.42, 0.64, 0.98) * (nightStr * moonSpec * (0.55 + 0.45 * shimmer));',
       '  }',
       '',
-      '  // Hòa mượt mặt biển từ cự ly 30–84 km và rìa đĩa tròn 54–78 km vào horizonColor để nối liền vô tận tới chân trời',
+      '  // Hòa mượt mặt biển từ 28–80 km và mép đĩa tròn vào horizonColor',
       '  float radialDist = length(vWorldPos.xz - vec2(-5000.0, 5000.0));',
-      '  float distHaze = smoothstep(30000.0, 84000.0, distToCam);',
-      '  float radialHaze = smoothstep(54000.0, 78500.0, radialDist);',
+      '  float distHaze = smoothstep(28000.0, 80000.0, distToCam);',
+      '  float radialHaze = smoothstep(52000.0, 78000.0, radialDist);',
       '  float horizonFade = clamp(max(distHaze, radialHaze), 0.0, 1.0);',
       '  col = mix(col, uHorizonColor, horizonFade);',
       '',
@@ -664,25 +756,23 @@
     mesh.receiveShadow = true;
     mesh.castShadow = false;
 
-    const _dayDeep = new THREE.Color(0x094769);
-    const _goldDeep = new THREE.Color(0x0d3d57);
-    const _blueDeep = new THREE.Color(0x072944);
-    const _nightDeep = new THREE.Color(0x041322);
+    const _dayDeep = new THREE.Color(0x052d52);
+    const _goldDeep = new THREE.Color(0x0b324e);
+    const _blueDeep = new THREE.Color(0x05213d);
+    const _nightDeep = new THREE.Color(0x020b18);
 
-    const _dayShallow = new THREE.Color(0x137d9e);
-    const _goldShallow = new THREE.Color(0x1a5b75);
-    const _nightShallow = new THREE.Color(0x082338);
+    const _dayShallow = new THREE.Color(0x0fa8a8);
+    const _goldShallow = new THREE.Color(0x165a70);
+    const _nightShallow = new THREE.Color(0x061b2f);
+
+    const _dayTurq = new THREE.Color(0x18c4b4);
+    const _goldTurq = new THREE.Color(0x1e6f80);
+    const _nightTurq = new THREE.Color(0x082238);
 
     function update(elapsedSec, sunDir, moodState, cameraPos) {
-      if (typeof elapsedSec === 'number') {
-        uniforms.uTime.value = elapsedSec;
-      }
-      if (sunDir) {
-        uniforms.uSunDir.value.copy(sunDir).normalize();
-      }
-      if (cameraPos) {
-        uniforms.uCameraPos.value.copy(cameraPos);
-      }
+      if (typeof elapsedSec === 'number') uniforms.uTime.value = elapsedSec;
+      if (sunDir) uniforms.uSunDir.value.copy(sunDir).normalize();
+      if (cameraPos) uniforms.uCameraPos.value.copy(cameraPos);
       if (moodState) {
         if (moodState.topColor) uniforms.uTopColor.value.copy(moodState.topColor);
         if (moodState.horizonColor) uniforms.uHorizonColor.value.copy(moodState.horizonColor);
@@ -694,45 +784,188 @@
         const skyDark = typeof moodState.skyDarkness === 'number' ? moodState.skyDarkness : nf;
 
         uniforms.uNightFactor.value = nf;
+        uniforms.uSkyDarkness.value = skyDark;
         uniforms.uGoldenFactor.value = gf;
-        uniforms.uSunSpecStrength.value = 0.28 + 0.92 * (typeof moodState.sunVisibility === 'number' ? moodState.sunVisibility : (1 - skyDark * 0.75));
+        uniforms.uSunSpecStrength.value = 0.22 + 0.90 * (typeof moodState.sunVisibility === 'number' ? moodState.sunVisibility : (1 - skyDark * 0.78));
 
         uniforms.uDeepColor.value.copy(_dayDeep)
-          .lerp(_goldDeep, gf * 0.75)
+          .lerp(_goldDeep, gf * 0.72)
           .lerp(_blueDeep, bf * 0.85)
-          .lerp(_nightDeep, clamp01(skyDark * 0.92));
+          .lerp(_nightDeep, clamp01(skyDark * 0.94));
 
         uniforms.uShallowColor.value.copy(_dayShallow)
-          .lerp(_goldShallow, gf * 0.75)
-          .lerp(_nightShallow, clamp01(skyDark * 0.90));
+          .lerp(_goldShallow, gf * 0.72)
+          .lerp(_nightShallow, clamp01(skyDark * 0.92));
+
+        uniforms.uTurquoiseColor.value.copy(_dayTurq)
+          .lerp(_goldTurq, gf * 0.72)
+          .lerp(_nightTurq, clamp01(skyDark * 0.92));
       }
     }
 
     return { mesh: mesh, material: material, update: update };
   }
 
+  // ==================== 4B. SƯƠNG MÂY NÚI NHẸ BÀ NÀ HILLS – CẦU VÀNG – ĐÈO HẢI VÂN (v38) ====================
+  function createMountainMistLayer() {
+    const group = new THREE.Group();
+    group.name = 'Danang_Mountain_Mist_Layer';
+
+    const mistUniforms = {
+      uTime: { value: 0.0 },
+      uMistColor: { value: new THREE.Color(0xeef5fc) },
+      uSunColor: { value: new THREE.Color(0xfff4df) },
+      uSunDir: { value: new THREE.Vector3(0.55, 0.72, 0.42).normalize() },
+      uOpacityScale: { value: 1.0 },
+    };
+
+    const vertexShader = [
+      'varying vec2 vUv;',
+      'varying vec3 vWorldPos;',
+      'void main() {',
+      '  vUv = uv;',
+      '  vec4 wp = modelMatrix * vec4(position, 1.0);',
+      '  vWorldPos = wp.xyz;',
+      '  gl_Position = projectionMatrix * viewMatrix * wp;',
+      '}',
+    ].join('\n');
+
+    const fragmentShader = [
+      'uniform float uTime;',
+      'uniform vec3 uMistColor;',
+      'uniform vec3 uSunColor;',
+      'uniform vec3 uSunDir;',
+      'uniform float uOpacityScale;',
+      'varying vec2 vUv;',
+      'varying vec3 vWorldPos;',
+      '',
+      'float mHash(vec2 p) {',
+      '  p = fract(p * vec2(127.1, 311.7));',
+      '  p += dot(p, p + 34.5);',
+      '  return fract(p.x * p.y);',
+      '}',
+      'float mNoise(vec2 p) {',
+      '  vec2 i = floor(p);',
+      '  vec2 f = fract(p);',
+      '  vec2 u = f * f * (3.0 - 2.0 * f);',
+      '  return mix(mix(mHash(i), mHash(i + vec2(1.0, 0.0)), u.x), mix(mHash(i + vec2(0.0, 1.0)), mHash(i + vec2(1.0, 1.0)), u.x), u.y);',
+      '}',
+      'float mFbm(vec2 p) {',
+      '  float v = 0.0;',
+      '  float a = 0.5;',
+      '  mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);',
+      '  for (int i = 0; i < 4; i++) {',
+      '    v += a * mNoise(p);',
+      '    p = rot * p * 2.05 + vec2(13.7, 29.1);',
+      '    a *= 0.5;',
+      '  }',
+      '  return v;',
+      '}',
+      '',
+      'void main() {',
+      '  vec2 c = vUv * 2.0 - 1.0;',
+      '  float r = length(c);',
+      '  if (r > 1.0) discard;',
+      '  float radial = pow(max(1.0 - r, 0.0), 1.85);',
+      '  // Để lõi trong suốt hơn ở chính giữa để không che khuất Cầu Vàng / Làng Pháp / Hải Vân Quan',
+      '  float ring = smoothstep(0.06, 0.42, r) * 0.85 + 0.15;',
+      '  vec2 uv = vWorldPos.xz * 0.00055 + vec2(uTime * 0.012, uTime * 0.005);',
+      '  float w = mFbm(uv * 0.8 + vec2(4.2, 1.7));',
+      '  float n = mFbm(uv * 1.45 + vec2(w * 0.6, -w * 0.4));',
+      '  float wisp = smoothstep(0.34, 0.78, n);',
+      '  float alpha = radial * ring * wisp * 0.34 * uOpacityScale;',
+      '  if (alpha < 0.005) discard;',
+      '  vec3 col = mix(uMistColor, uSunColor, clamp(0.18 + 0.35 * max(0.0, uSunDir.y), 0.0, 0.55) * n);',
+      '  gl_FragColor = vec4(col, alpha);',
+      '}',
+    ].join('\n');
+
+    const mistMat = new THREE.ShaderMaterial({
+      uniforms: mistUniforms,
+      vertexShader: vertexShader,
+      fragmentShader: fragmentShader,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      fog: false,
+      toneMapped: false,
+    });
+
+    // Tọa độ lấy trực tiếp từ world-index.json (đặt ôm quanh sườn dưới/trên tránh cắt ngang công trình)
+    const bands = [
+      // Quanh thung lũng Bà Nà Hills – Cầu Vàng (cau_vang=1405.7m, lang_phap=1453.7m)
+      { x: -16850, y: 1295, z: 12120, rx: 4600, rz: 4200, rot: 0.25 },
+      { x: -16150, y: 1355, z: 12850, rx: 3200, rz: 2800, rot: -0.35 },
+      { x: -17850, y: 1365, z: 11250, rx: 3000, rz: 2600, rot: 0.45 },
+      // Đỉnh Bà Nà xa mây mỏng
+      { x: -18350, y: 1565, z: 13200, rx: 3600, rz: 3100, rot: 0.12 },
+      // Đèo Hải Vân – Hải Vân Quan (hai_van_quan=467.3m)
+      { x: -2032,  y: 410,  z: -9308, rx: 3400, rz: 2600, rot: 0.32 },
+      { x: -750,   y: 350,  z: -8600, rx: 2800, rz: 2400, rot: -0.18 },
+      // Đỉnh Bàn Cờ – Bán đảo Sơn Trà (dinh_ban_co=494.1m)
+      { x: 13240,  y: 430,  z: -1725, rx: 3200, rz: 2600, rot: 0.20 },
+    ];
+
+    const planeGeo = new THREE.PlaneGeometry(2, 2, 1, 1);
+    planeGeo.rotateX(-Math.PI / 2);
+
+    bands.forEach((b, idx) => {
+      const m = new THREE.Mesh(planeGeo, mistMat);
+      m.name = 'DN_MOUNTAIN_MIST_' + idx;
+      m.position.set(b.x, b.y, b.z);
+      m.scale.set(b.rx, 1, b.rz);
+      m.rotation.y = b.rot;
+      m.renderOrder = 8;
+      group.add(m);
+    });
+
+    const _dayMist = new THREE.Color(0xeef6ff);
+    const _goldMist = new THREE.Color(0xffd2a8);
+    const _blueMist = new THREE.Color(0x5274a6);
+    const _nightMist = new THREE.Color(0x162844);
+
+    function update(elapsedSec, sunDir, moodState) {
+      if (typeof elapsedSec === 'number') mistUniforms.uTime.value = elapsedSec;
+      if (sunDir) mistUniforms.uSunDir.value.copy(sunDir).normalize();
+      if (moodState) {
+        const gf = typeof moodState.goldenFactor === 'number' ? moodState.goldenFactor : 0;
+        const bf = typeof moodState.blueHourFactor === 'number' ? moodState.blueHourFactor : 0;
+        const skyDark = typeof moodState.skyDarkness === 'number' ? moodState.skyDarkness : 0;
+        mistUniforms.uMistColor.value.copy(_dayMist)
+          .lerp(_goldMist, gf * 0.85)
+          .lerp(_blueMist, bf * 0.80)
+          .lerp(_nightMist, clamp01(skyDark * 0.92));
+        if (moodState.sunColor) mistUniforms.uSunColor.value.copy(moodState.sunColor);
+        const fogBoost = 0.72 + ((typeof moodState.fogPct === 'number' ? moodState.fogPct : 12) / 100) * 0.85;
+        mistUniforms.uOpacityScale.value = clamp(fogBoost * mixNum(1.0, 0.38, skyDark), 0.25, 1.35);
+      }
+    }
+
+    function mixNum(a, b, t) {
+      return a + (b - a) * clamp01(t);
+    }
+
+    return { mesh: group, update: update };
+  }
+
   // ==================== 5. CÂY XANH ĐA TẦNG VERTEX AO (THUẦN R128) ====================
   function createLayeredTreeAssets() {
     const parts = [];
 
-    // Thân gỗ trụ thon cao 4.4 m (đáy sát y = 0)
     const trunkGeo = new THREE.CylinderGeometry(0.30, 0.56, 4.4, 6, 1);
     trunkGeo.translate(0, 2.2, 0);
     parts.push({ geo: trunkGeo, kind: 'trunk', cy: 2.2, r: 2.2 });
 
-    // Tầng tán 1 (tán chính rộng, lệch tâm nhẹ tạo dáng tự nhiên)
     const crown1 = new THREE.IcosahedronGeometry(4.1, 1);
     crown1.scale(1.06, 0.74, 0.96);
     crown1.translate(0.42, 6.7, -0.32);
     parts.push({ geo: crown1, kind: 'canopy', cy: 6.7, r: 3.3 });
 
-    // Tầng tán 2 (tán ngọn lệch tâm đối xứng, tạo khối tán tầng)
     const crown2 = new THREE.IcosahedronGeometry(3.05, 1);
     crown2.scale(0.95, 0.84, 1.04);
     crown2.translate(-0.36, 9.9, 0.28);
     parts.push({ geo: crown2, kind: 'canopy', cy: 9.9, r: 2.8 });
 
-    // Chuyển toàn bộ sang non-indexed rồi gộp vào 1 BufferGeometry duy nhất
     const nonIdxParts = parts.map(p => {
       const g = p.geo.index ? p.geo.toNonIndexed() : p.geo;
       g.computeVertexNormals();
@@ -773,14 +1006,12 @@
         normals[idx3 + 2] = nz;
 
         if (item.kind === 'trunk') {
-          // Bù sắc độ để khi nhân với màu xanh vật liệu vẫn ra tông nâu gỗ trầm tự nhiên
           const hFrac = clamp01(py / 4.4);
           const shade = 0.72 + 0.28 * hFrac;
           colors[idx3] = 1.0 * shade;
           colors[idx3 + 1] = 0.31 * shade;
           colors[idx3 + 2] = 0.22 * shade;
         } else {
-          // Tạo AO tự nhiên: gầm tán sẫm màu, ngọn tán xanh dịu không cháy trắng ở xa
           const relY = clamp01((py - (item.cy - item.r)) / (item.r * 2.0));
           const skyBounce = clamp01(ny * 0.5 + 0.5);
           const ao = 0.36 + 0.58 * clamp01(relY * 0.65 + skyBounce * 0.35);
@@ -802,14 +1033,13 @@
     geometry.computeBoundingBox();
     geometry.computeBoundingSphere();
 
-    // 4 sắc độ xanh rừng nhiệt đới Đà Nẵng trầm tự nhiên (Sơn Trà, Bà Nà, đô thị) — giữ 4 draw calls/ô
     const materials = [0x1b4d2b, 0x245f32, 0x2e7039, 0x1e5642].map(c =>
       new THREE.MeshStandardMaterial({
         color: c,
         vertexColors: true,
         roughness: 0.94,
         metalness: 0.0,
-        envMapIntensity: 0.35,
+        envMapIntensity: 0.32,
       })
     );
 
@@ -833,20 +1063,17 @@
     bCanvas.height = size;
     const bCtx = bCanvas.getContext('2d');
 
-    // Nền mạch vữa sẫm
     cCtx.fillStyle = '#3d423e';
     cCtx.fillRect(0, 0, size, size);
     bCtx.fillStyle = '#242424';
     bCtx.fillRect(0, 0, size, size);
 
-    // Pseudo-random tất định để ảnh đá sắc nét, nhất quán
     let seed = 1337;
     function rnd() {
       seed = (seed * 16807) % 2147483647;
       return (seed - 1) / 2147483646;
     }
 
-    // Vẽ các hàng đá hộc granite so le nhau
     const rows = 8;
     const rowH = size / rows;
     for (let r = 0; r < rows; r++) {
@@ -868,7 +1095,6 @@
         bCtx.fillStyle = `rgb(${bumpVal}, ${bumpVal}, ${bumpVal})`;
         bCtx.fillRect(x + 1, y + 1, Math.max(2, w - 2), Math.max(2, h - 2));
 
-        // Vân hạt granite lấm tấm
         for (let s = 0; s < 14; s++) {
           const sx = x + rnd() * w;
           const sy = y + rnd() * h;
@@ -877,7 +1103,6 @@
           cCtx.fillRect(sx, sy, 2, 2);
         }
 
-        // Mảng rêu xanh tự nhiên bám khe đá
         if (rnd() > 0.55) {
           cCtx.fillStyle = 'rgba(62, 92, 54, 0.42)';
           cCtx.fillRect(x, y + h - 4, w * (0.4 + rnd() * 0.5), 4);
@@ -920,7 +1145,6 @@
     const cx = (bb.min.x + bb.max.x) * 0.5;
     const cz = (bb.min.z + bb.max.z) * 0.5;
 
-    // Khối chóp cụt 8 cạnh vát taluy (nở rộng xuống đáy ~15%)
     const geo = new THREE.CylinderGeometry(1.0, 1.15, skirtH, 8, 1);
     geo.rotateY(Math.PI / 8);
 
@@ -946,14 +1170,13 @@
 
     const plinth = new THREE.Mesh(geo, getStonePlinthMaterial());
     plinth.name = 'LM_SKIRT_' + (lmId || 'PLINTH');
-    // Đặt từ bb.min.y + 0.35 xuống bb.min.y + 0.35 - skirtH
     plinth.position.set(cx, bb.min.y + 0.35 - skirtH * 0.5, cz);
     plinth.castShadow = true;
     plinth.receiveShadow = true;
     return plinth;
   }
 
-  // ==================== 7 & 8. CẤU HÌNH VẬT LIỆU PBR & ĐÈN ĐÊM GLB v17 ====================
+  // ==================== 7 & 8. VẬT LIỆU PBR & ĐÈN ĐÊM GLB (v38) ====================
   function addToRegistry(registry, mat) {
     if (!registry) return;
     if (typeof registry.add === 'function') {
@@ -968,9 +1191,7 @@
     mat.userData._patchedFacade = true;
     const prevCompile = mat.onBeforeCompile;
     mat.onBeforeCompile = function (shader, renderer) {
-      if (typeof prevCompile === 'function') {
-        prevCompile.call(this, shader, renderer);
-      }
+      if (typeof prevCompile === 'function') prevCompile.call(this, shader, renderer);
       shader.fragmentShader = shader.fragmentShader.replace(
         '#include <map_fragment>',
         [
@@ -999,70 +1220,63 @@
     const nf = clamp01(typeof currentNightFactor === 'number' && !isNaN(currentNightFactor) ? currentNightFactor : 0);
 
     if (nm.includes('WATER') || nm.includes('SEA')) {
-      if (typeof mat.envMapIntensity === 'number') {
-        mat.envMapIntensity = 1.15;
-      }
+      if (typeof mat.envMapIntensity === 'number') mat.envMapIntensity = 1.15;
       return;
     }
     if (nm.includes('TERRAIN') || nm.includes('TREE')) return;
 
-    // Tránh tường nhà phố / bê tông / đá bị đen sậm do metallicFactor=1 từ GLTF
     const isMetalOrGlass = /(GLASS|METAL|STEEL|GOLD|CHROME|IRON|ALUM|COPPER|MIRROR)/.test(nm);
     if (!isMetalOrGlass && (/(URBAN|FACADE|WALL|SHOPHOUSE|PLAZA|ROAD|ROOF|CONCRETE|STONE|PLASTER|STUCC)/.test(nm) || !isLandmark)) {
-      if (typeof mat.metalness === 'number') {
-        mat.metalness = Math.min(mat.metalness, 0.25);
-      }
+      if (typeof mat.metalness === 'number') mat.metalness = Math.min(mat.metalness, 0.25);
     }
 
     if (typeof mat.envMapIntensity === 'number') {
       const isReflective = (typeof mat.metalness === 'number' && mat.metalness > 0.3) ||
         nm.includes('GLASS') || nm.includes('METAL') || nm.includes('WATER');
-      mat.envMapIntensity = isReflective ? 1.15 : 0.65;
+      mat.envMapIntensity = isReflective ? 1.10 : 0.56;
     }
 
     if (!mat.emissive) return;
 
-    // Ưu tiên emissiveMap gốc trên GLB v17 — tuyệt đối không ghi đè bằng màu xám
     if (mat.emissiveMap) {
       if (mat.emissive.r === 0 && mat.emissive.g === 0 && mat.emissive.b === 0) {
         mat.emissive.setHex(0xffffff);
       }
       mat.userData.hasNativeEmissiveMap = true;
       mat.userData.dayEmissive = 0.08;
-      mat.userData.nightMax = isLandmark ? 1.75 : 1.25;
+      // Nâng nhẹ độ rực đèn LED cầu / landmark ban đêm nhưng không gây cháy bết
+      mat.userData.nightMax = isLandmark ? 2.15 : 1.55;
       addToRegistry(nightRegistry, mat);
       mat.emissiveIntensity = Math.max(mat.userData.dayEmissive, nf * mat.userData.nightMax);
       return;
     }
 
-    // Không có emissiveMap: chỉ phát sáng các vật liệu đèn/cửa sổ/mặt dựng/cầu đường phù hợp
     const isBrightLight = /(LED|NEON|LAMP|LIGHT|FIRE|GLOW|WINDOW|GLASS_FACADE)/.test(nm);
     const isFacade = nm.includes('FACADE');
     const isRoadOrBridge = /(ROAD|BRIDGE)/.test(nm);
 
     if (isBrightLight) {
-      mat.userData.nightColor = new THREE.Color(0xffcf7a);
-      mat.userData.nightMax = isLandmark ? 1.1 : 0.45;
+      mat.userData.nightColor = new THREE.Color(0xffcd73);
+      mat.userData.nightMax = isLandmark ? 1.35 : 0.62;
       mat.userData.dayEmissive = 0.0;
       mat.emissive.copy(mat.userData.nightColor);
       mat.emissiveIntensity = nf * mat.userData.nightMax;
       addToRegistry(nightRegistry, mat);
     } else if (isFacade) {
-      mat.userData.nightColor = new THREE.Color(0xffdfb0);
-      mat.userData.nightMax = 0.38;
+      mat.userData.nightColor = new THREE.Color(0xffd496);
+      mat.userData.nightMax = 0.52;
       mat.userData.dayEmissive = 0.0;
       mat.emissive.copy(mat.userData.nightColor);
       mat.emissiveIntensity = nf * mat.userData.nightMax;
       addToRegistry(nightRegistry, mat);
     } else if (isRoadOrBridge) {
-      mat.userData.nightColor = new THREE.Color(0x5c6f89);
-      mat.userData.nightMax = 0.08;
+      mat.userData.nightColor = new THREE.Color(0x526580);
+      mat.userData.nightMax = 0.12;
       mat.userData.dayEmissive = 0.0;
       mat.emissive.copy(mat.userData.nightColor);
       mat.emissiveIntensity = nf * mat.userData.nightMax;
       addToRegistry(nightRegistry, mat);
     } else {
-      // Đá, mái, đất giữ emissiveIntensity = 0 để đêm không bị bết xám
       mat.emissiveIntensity = 0.0;
     }
   }
@@ -1078,11 +1292,11 @@
           mat.emissive.setHex(0xffffff);
         }
         const dayEm = typeof ud.dayEmissive === 'number' ? ud.dayEmissive : 0.08;
-        const maxEm = typeof ud.nightMax === 'number' ? ud.nightMax : 1.25;
+        const maxEm = typeof ud.nightMax === 'number' ? ud.nightMax : 1.55;
         mat.emissiveIntensity = Math.max(dayEm, nf * maxEm);
       } else {
         if (ud.nightColor) mat.emissive.copy(ud.nightColor);
-        const maxEm = typeof ud.nightMax === 'number' ? ud.nightMax : 0.38;
+        const maxEm = typeof ud.nightMax === 'number' ? ud.nightMax : 0.52;
         mat.emissiveIntensity = nf * maxEm;
       }
     });
@@ -1093,6 +1307,7 @@
     createPhysicalSkyDome: createPhysicalSkyDome,
     createEnvironmentController: createEnvironmentController,
     createRealisticSeaMesh: createRealisticSeaMesh,
+    createMountainMistLayer: createMountainMistLayer,
     createLayeredTreeAssets: createLayeredTreeAssets,
     createStoneRetainingPlinth: createStoneRetainingPlinth,
     configureMaterialLighting: configureMaterialLighting,

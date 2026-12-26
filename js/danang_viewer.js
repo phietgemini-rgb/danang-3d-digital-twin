@@ -859,6 +859,7 @@
   let seaLoaded = false;
   let seaObj = null;
   let seaMaterial = null;
+  let mistObj = null;
   let readyLandmarkCutouts = [];
   let readyMicroblockCutouts = [];
   let activeLandmarkCategory = 'all';
@@ -1317,6 +1318,10 @@
     if (seaLoaded || !worldData) return;
     seaLoaded = true;
     const G = getGraphics();
+    if (G && typeof G.createMountainMistLayer === 'function' && !mistObj) {
+      mistObj = G.createMountainMistLayer();
+      if (mistObj && mistObj.mesh) scene.add(mistObj.mesh);
+    }
     if (G && typeof G.createRealisticSeaMesh === 'function') {
       seaObj = G.createRealisticSeaMesh();
       const seaMesh = (seaObj && seaObj.mesh) ? seaObj.mesh : seaObj;
@@ -1685,9 +1690,13 @@
     let s = String(rawName || '').trim();
     // Bỏ chú thích trong ngoặc quá dài trên tag nổi (tên đầy đủ vẫn hiển thị trong title & Inspect Card)
     s = s.replace(/\s*\([^)]*\)/g, '').trim();
+    if (/cáp treo bà nà/i.test(s)) return 'Cáp Treo Bà Nà';
+    if (/intercontinental/i.test(s)) return 'InterContinental';
+    if (/wyndham soleil/i.test(s)) return 'Wyndham Soleil';
+    if (/công viên biển đông/i.test(s)) return 'CV Biển Đông';
     // Rút gọn một số cụm dài đặc thù
     const parts = s.split(/\s*&\s*/);
-    if (parts.length > 1 && s.length > 26) {
+    if (parts.length > 1 && s.length > 26 && parts[0].trim().length >= 5) {
       s = parts[0].trim();
     }
     s = s.replace(/^Di tích\s+/i, '');
@@ -2519,6 +2528,9 @@
     }
     if (seaObj && typeof seaObj.update === 'function' && layerVisible.water) {
       seaObj.update(elapsedSec, currentSunDir, currentMoodState, camera.position);
+    }
+    if (mistObj && typeof mistObj.update === 'function') {
+      mistObj.update(elapsedSec, currentSunDir, currentMoodState);
     }
 
     applyCameraTransform(isMoving);

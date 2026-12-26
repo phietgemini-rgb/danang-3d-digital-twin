@@ -255,7 +255,7 @@
       return tex;
     }
 
-    // 1. Dynamic Procedural Rayleigh/Mie Sky Dome (10.77°N) + Volumetric-feel Cloud Layer + Native PMREM IBL
+    // 1. Dynamic Procedural Rayleigh/Mie Optical Sky + Multi-Layer 3D Perspective Clouds + Stars + PMREM IBL (ported v3.20+ / v38)
     const skyCanvas = document.createElement('canvas');
     skyCanvas.width = 512;
     skyCanvas.height = 256;
@@ -264,59 +264,137 @@
     skyTex.mapping = THREE.EquirectangularReflectionMapping;
     skyTex.encoding = THREE.sRGBEncoding;
 
-    const visibleSkyMat = new THREE.MeshBasicMaterial({
-      map: skyTex,
+    const skyShaderUniforms = {
+      uSunDir: { value: new THREE.Vector3(0.42, 0.72, 0.35).normalize() },
+      uSkyTop: { value: new THREE.Color(0x1f62b8) },
+      uSkyHor: { value: new THREE.Color(0xd2ecfc) },
+      uSkyGnd: { value: new THREE.Color(0x6b8aa6) },
+      uDayFactor: { value: 0.88 },
+      uGoldenBlend: { value: 0.0 },
+      uNightFactor: { value: 0.15 },
+      uSkyTime: { value: 0.0 },
+      uAtmosSky: { value: 1.0 },
+    };
+
+    const visibleSkyMat = new THREE.ShaderMaterial({
+      uniforms: skyShaderUniforms,
       side: THREE.BackSide,
       depthWrite: false,
       fog: false,
+      vertexShader: [
+        'varying vec3 vSkyLocalDir;',
+        'void main() {',
+        '  vSkyLocalDir = normalize(position);',
+        '  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);',
+        '}',
+      ].join('\n'),
+      fragmentShader: [
+        'varying vec3 vSkyLocalDir;',
+        'uniform vec3 uSunDir;',
+        'uniform vec3 uSkyTop;',
+        'uniform vec3 uSkyHor;',
+        'uniform vec3 uSkyGnd;',
+        'uniform float uDayFactor;',
+        'uniform float uGoldenBlend;',
+        'uniform float uNightFactor;',
+        'uniform float uSkyTime;',
+        'uniform float uAtmosSky;',
+        '',
+        'float sHash(vec2 p) {',
+        '  p = fract(p * vec2(123.34, 456.21));',
+        '  p += dot(p, p + 45.32);',
+        '  return fract(p.x * p.y);',
+        '}',
+        'float sNoise(vec2 p) {',
+        '  vec2 i = floor(p);',
+        '  vec2 f = fract(p);',
+        '  vec2 u = f * f * (3.0 - 2.0 * f);',
+        '  return mix(',
+        '    mix(sHash(i), sHash(i + vec2(1.0, 0.0)), u.x),',
+        '    mix(sHash(i + vec2(0.0, 1.0)), sHash(i + vec2(1.0, 1.0)), u.x),',
+        '    u.y',
+        '  );',
+        '}',
+        'float sFbm(vec2 p) {',
+        '  float v = 0.0;',
+        '  float a = 0.5;',
+        '  mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);',
+        '  for (int i = 0; i < 4; i++) {',
+        '    v += a * sNoise(p);',
+        '    p = rot * p * 2.04 + vec2(17.1, 31.7);',
+        '    a *= 0.5;',
+        '  }',
+        '  return v;',
+        '}',
+        '',
+        'void main() {',
+        '  vec3 dir = normalize(vSkyLocalDir);',
+        '  float elev = dir.y;',
+        '  float up = clamp(elev, 0.0, 1.0);',
+        '  float down = clamp(-elev, 0.0, 1.0);',
+        '',
+        '  vec3 zenCol = mix(vec3(0.025, 0.055, 0.125), mix(vec3(0.09, 0.34, 0.76), vec3(0.16, 0.34, 0.62), uGoldenBlend), pow(max(uDayFactor, 1e-4), 0.82));',
+        '  vec3 midCol = mix(vec3(0.045, 0.095, 0.19), mix(vec3(0.28, 0.60, 0.90), vec3(0.68, 0.55, 0.64), uGoldenBlend), pow(max(uDayFactor, 1e-4), 0.85));',
+        '  vec3 horCol = mix(vec3(0.075, 0.135, 0.24), mix(vec3(0.76, 0.89, 0.98), vec3(0.98, 0.68, 0.44), uGoldenBlend), pow(max(uDayFactor, 1e-4), 0.75));',
+        '',
+        '  vec3 skyCol = mix(horCol, midCol, smoothstep(0.0, 0.22, up));',
+        '  skyCol = mix(skyCol, zenCol, smoothstep(0.16, 0.78, up));',
+        '  if (elev < 0.0) {',
+        '    skyCol = mix(horCol, uSkyGnd * 0.78, smoothstep(0.0, 0.25, down));',
+        '  }',
+        '',
+        '  vec3 sunN = normalize(uSunDir);',
+        '  float sunCos = max(dot(dir, sunN), 0.0);',
+        '  float sunVis = smoothstep(0.05, 0.45, uDayFactor);',
+        '  vec3 sunWarm = mix(vec3(1.0, 0.95, 0.85), vec3(1.0, 0.58, 0.24), uGoldenBlend);',
+        '  skyCol += sunWarm * (pow(max(sunCos, 1e-4), 9.0) * 0.24 + pow(max(sunCos, 1e-4), 64.0) * 0.45 + pow(max(sunCos, 1e-4), 380.0) * 0.95) * sunVis;',
+        '',
+        '  if (uNightFactor > 0.12 && elev > 0.01) {',
+        '    float nStr = smoothstep(0.12, 0.65, uNightFactor) * (1.0 - smoothstep(0.15, 0.65, uDayFactor));',
+        '    vec2 starGrid = floor((dir.xz / (elev + 0.35)) * 220.0);',
+        '    float starSeed = sHash(starGrid);',
+        '    float starDot = step(0.9945, starSeed) * smoothstep(0.05, 0.35, elev);',
+        '    skyCol += vec3(0.82, 0.90, 1.0) * starDot * nStr * 0.78;',
+        '    float cityGlow = exp(-abs(elev) * 14.0) * (0.55 + 0.45 * sNoise(dir.xz * 3.0));',
+        '    skyCol += vec3(0.24, 0.16, 0.10) * cityGlow * nStr;',
+        '  }',
+        '',
+        '  if (uAtmosSky > 0.5 && elev > 0.003) {',
+        '    vec2 cUv = (dir.xz / (elev + 0.24)) * 0.85 + vec2(uSkyTime * 0.012, uSkyTime * 0.005);',
+        '    vec2 warp = vec2(sFbm(cUv * 0.55 + vec2(3.1, 7.4)), sFbm(cUv * 0.55 + vec2(8.6, 2.3)));',
+        '    float cDens = sFbm(cUv + warp * 0.52);',
+        '    float cFine = sFbm(cUv * 2.15 - vec2(uSkyTime * 0.008, 0.0));',
+        '    float cov = smoothstep(0.37, 0.69, cDens * 0.75 + cFine * 0.25);',
+        '    float litSample = sFbm(cUv + warp * 0.52 + sunN.xz * 0.14);',
+        '    float selfShadow = clamp(0.62 + (cDens - litSample) * 2.2, 0.32, 1.15);',
+        '    vec3 cloudLit = mix(vec3(0.14, 0.20, 0.30), mix(vec3(1.0, 1.0, 1.0), vec3(1.0, 0.78, 0.56), uGoldenBlend), pow(max(uDayFactor, 1e-4), 0.75));',
+        '    vec3 cloudShade = mix(vec3(0.06, 0.10, 0.18), mix(vec3(0.62, 0.73, 0.86), vec3(0.56, 0.44, 0.54), uGoldenBlend), pow(max(uDayFactor, 1e-4), 0.75));',
+        '    vec3 cloudCol = mix(cloudShade, cloudLit, selfShadow);',
+        '    cloudCol += sunWarm * pow(max(sunCos, 1e-4), 14.0) * 0.35 * sunVis * (1.0 - cov * 0.45);',
+        '    float horizonFade = smoothstep(0.003, 0.042, elev) * (1.0 - smoothstep(0.75, 0.99, elev) * 0.35);',
+        '    float cloudVis = cov * horizonFade * mix(0.30, 0.94, clamp(uDayFactor + uGoldenBlend * 0.35, 0.0, 1.0));',
+        '    skyCol = mix(skyCol, cloudCol, cloudVis);',
+        '  }',
+        '',
+        '  gl_FragColor = vec4(skyCol, 1.0);',
+        '}',
+      ].join('\n'),
     });
-    const visibleSkyDome = new THREE.Mesh(new THREE.SphereGeometry(38000, 32, 20), visibleSkyMat);
+    const visibleSkyDome = new THREE.Mesh(new THREE.SphereGeometry(38000, 40, 24), visibleSkyMat);
     visibleSkyDome.frustumCulled = false;
     visibleSkyDome.renderOrder = -10;
     scene.add(visibleSkyDome);
 
-    // Lightweight Drifting Tropical Cloud Stratum Dome (0 network fetch, 1 draw call)
-    const cloudCanvas = document.createElement('canvas');
-    cloudCanvas.width = 512;
-    cloudCanvas.height = 256;
-    const cloudCtx = cloudCanvas.getContext('2d');
-    const cloudImg = cloudCtx.createImageData(512, 256);
-    for (let py = 0; py < 256; py++) {
-      const vNorm = py / 255;
-      const bandWeight = Math.max(0, 1 - Math.abs(vNorm - 0.34) / 0.16);
-      const bandSmooth = bandWeight * bandWeight * (3 - 2 * bandWeight);
-      for (let px = 0; px < 512; px++) {
-        const uNorm = px / 512;
-        const ax = Math.cos(uNorm * Math.PI * 2);
-        const az = Math.sin(uNorm * Math.PI * 2);
-        let n = 0;
-        n += 0.55 * (0.5 + 0.5 * Math.sin(ax * 3.1 + az * 2.4 + vNorm * 9.0) * Math.cos(az * 3.7 - ax * 1.9));
-        n += 0.30 * (0.5 + 0.5 * Math.sin(ax * 7.3 - az * 6.1 + vNorm * 18.0));
-        n += 0.15 * (0.5 + 0.5 * Math.cos(ax * 13.7 + az * 11.3 - vNorm * 28.0));
-        const alpha = Math.max(0, Math.min(255, Math.round(Math.max(0, (n - 0.50) * 2.15) * bandSmooth * 175)));
-        const idx = (py * 512 + px) * 4;
-        cloudImg.data[idx] = 255;
-        cloudImg.data[idx + 1] = 252;
-        cloudImg.data[idx + 2] = 248;
-        cloudImg.data[idx + 3] = alpha;
-      }
-    }
-    cloudCtx.putImageData(cloudImg, 0, 0);
-    const cloudTex = new THREE.CanvasTexture(cloudCanvas);
-    cloudTex.wrapS = THREE.RepeatWrapping;
-    cloudTex.encoding = THREE.sRGBEncoding;
+    // Lightweight dummy cloudDome reference kept synced for backward compatibility
     const cloudMat = new THREE.MeshBasicMaterial({
-      map: cloudTex,
-      side: THREE.BackSide,
-      transparent: true,
-      opacity: 0.42,
-      depthWrite: false,
-      fog: true,
       color: new THREE.Color(0xffffff),
+      transparent: true,
+      opacity: 0.0,
+      depthWrite: false,
     });
-    const cloudDome = new THREE.Mesh(new THREE.SphereGeometry(36500, 28, 16), cloudMat);
+    const cloudDome = new THREE.Mesh(new THREE.SphereGeometry(36500, 12, 8), cloudMat);
+    cloudDome.visible = false;
     cloudDome.frustumCulled = false;
-    cloudDome.renderOrder = -9;
     scene.add(cloudDome);
 
     // Selective Iconic Night Beacons (0% impact in daytime; soft additive glow on Ba Son Bridge & supertall spires at night)
@@ -377,20 +455,20 @@
     let lastNightSlider = 0.38;
 
     // Pre-allocated color scratch objects (Zero per-call GC in updateEnvironment!)
-    const _topNight = new THREE.Color(0x071328);
+    const _topNight = new THREE.Color(0x030a18);
     const _topDay = new THREE.Color(0x2878cc);
     const _topGolden = new THREE.Color(0x2e64a8);
-    const _horNight = new THREE.Color(0x132847);
+    const _horNight = new THREE.Color(0x0b1c36);
     const _horDay = new THREE.Color(0xc5e6f8);
     const _horGolden = new THREE.Color(0xf6be8b);
-    const _gndNight = new THREE.Color(0x0c1624);
-    const _gndDay = new THREE.Color(0x6d8499);
+    const _gndNight = new THREE.Color(0x050b16);
+    const _gndDay = new THREE.Color(0x7c96ad);
     const _gndGolden = new THREE.Color(0x7c706a);
     const _sunDay = new THREE.Color(0xfff7e8);
     const _sunGolden = new THREE.Color(0xffca82);
-    const _waterNight = new THREE.Color(0x061622);
-    const _waterDay = new THREE.Color(0x135368);
-    const _waterGolden = new THREE.Color(0x204d60);
+    const _waterNight = new THREE.Color(0x071a32);
+    const _waterDay = new THREE.Color(0x164652);
+    const _waterGolden = new THREE.Color(0x284b56);
     const _white = new THREE.Color(0xffffff);
     const _cTop = new THREE.Color();
     const _cHor = new THREE.Color();
@@ -570,7 +648,7 @@
         '#include <worldpos_vertex>\n  vWaterWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;'
       );
 
-      shader.fragmentShader = [
+      const waterNoiseHeader = [
         'varying vec3 vWaterWorldPos;',
         'uniform float uWaterTime;',
         'uniform float uWaterNightFactor;',
@@ -578,67 +656,107 @@
         'uniform vec3 uWaterSunDir;',
         'uniform vec3 uWaterSkyColor;',
         'uniform float uWaterEnabled;',
-      ].join('\n') + '\n' + shader.fragmentShader.replace(
+        'float wHash2(vec2 p) {',
+        '  p = fract(p * vec2(127.1, 311.7));',
+        '  p += dot(p, p + 34.23);',
+        '  return fract(p.x * p.y);',
+        '}',
+        'float wNoise2(vec2 p) {',
+        '  vec2 i = floor(p);',
+        '  vec2 f = fract(p);',
+        '  vec2 u = f * f * (3.0 - 2.0 * f);',
+        '  return mix(',
+        '    mix(wHash2(i), wHash2(i + vec2(1.0, 0.0)), u.x),',
+        '    mix(wHash2(i + vec2(0.0, 1.0)), wHash2(i + vec2(1.0, 1.0)), u.x),',
+        '    u.y',
+        '  );',
+        '}',
+        'float wFbm3(vec2 p) {',
+        '  float s = 0.0;',
+        '  float a = 0.5;',
+        '  mat2 rotW = mat2(0.80, -0.60, 0.60, 0.80);',
+        '  for (int i = 0; i < 3; i++) {',
+        '    s += a * wNoise2(p);',
+        '    p = rotW * p * 2.07 + vec2(11.3, 27.9);',
+        '    a *= 0.5;',
+        '  }',
+        '  return s;',
+        '}',
+      ].join('\n');
+
+      shader.fragmentShader = waterNoiseHeader + '\n' + shader.fragmentShader.replace(
         '#include <normal_fragment_maps>',
         `#include <normal_fragment_maps>
         if (uWaterEnabled > 0.5) {
           vec2 wp = vWaterWorldPos.xz;
           float camDistW = length(cameraPosition - vWaterWorldPos);
-          float waveFade = 1.0 - smoothstep(160.0, 780.0, camDistW);
+          float macroFade = 1.0 - smoothstep(480.0, 2600.0, camDistW);
+          float microFade = 1.0 - smoothstep(120.0, 720.0, camDistW);
           float tW = uWaterTime;
-          float p1 = dot(wp, vec2(0.067, 0.113)) + tW * 1.55;
-          float p2 = dot(wp, vec2(-0.141, 0.083)) + tW * 2.15;
-          float p3 = dot(wp, vec2(0.039, -0.097)) - tW * 2.65;
-          float w1 = sin(p1) + 0.55 * sin(p2) + 0.30 * cos(p3);
-          float w2 = cos(p1 * 1.13 + 0.7) - 0.55 * cos(p2 * 0.91) + 0.30 * sin(p3 * 1.21);
-          vec3 rippleOffset = vec3(w1 * 0.06 * waveFade, 0.0, w2 * 0.06 * waveFade);
-          normal = normalize(normal + rippleOffset);
+          vec2 warpW = vec2(
+            wFbm3(wp * 0.024 + vec2(tW * 0.07, -tW * 0.05)),
+            wFbm3(wp * 0.024 + vec2(-tW * 0.06, tW * 0.08) + vec2(4.7, 9.2))
+          );
+          vec2 pBase = wp * 0.068 + warpW * 1.45 + vec2(tW * 0.11, tW * 0.06);
+          float h0 = wFbm3(pBase);
+          float hX = wFbm3(pBase + vec2(0.085, 0.0));
+          float hZ = wFbm3(pBase + vec2(0.0, 0.085));
+          vec2 gradM = vec2(h0 - hX, h0 - hZ) * (1.85 * macroFade);
+          vec2 pMicro = wp * 0.29 - warpW * 0.85 + vec2(-tW * 0.19, tW * 0.15);
+          float wMicro0 = wNoise2(pMicro);
+          float wMicroX = wNoise2(pMicro + vec2(0.18, 0.0));
+          float wMicroZ = wNoise2(pMicro + vec2(0.0, 0.18));
+          vec2 gradS = vec2(wMicro0 - wMicroX, wMicro0 - wMicroZ) * (0.95 * microFade);
+          normal = normalize(normal + vec3(gradM.x + gradS.x, 0.0, gradM.y + gradS.y));
         }`
       ).replace(
         '#include <tonemapping_fragment>',
         `if (uWaterEnabled > 0.5) {
           vec3 viewDirW = normalize(cameraPosition - vWaterWorldPos);
           float camDistF = length(cameraPosition - vWaterWorldPos);
-          float detailFade = 1.0 - smoothstep(180.0, 820.0, camDistF);
-          float pW1 = dot(vWaterWorldPos.xz, vec2(0.071, 0.109)) + uWaterTime * 1.75;
-          float pW2 = dot(vWaterWorldPos.xz, vec2(-0.137, 0.079)) - uWaterTime * 1.45;
+          float macroFadeF = 1.0 - smoothstep(480.0, 2600.0, camDistF);
+          vec2 wpF = vWaterWorldPos.xz;
+          float tF = uWaterTime;
           float dayW = clamp(uWaterDayFactor, 0.0, 1.0);
-          float waveAmp = mix(0.024, 0.055, dayW) * detailFade;
-          vec3 waveN = normalize(vec3(
-            (sin(pW1) + 0.6 * cos(pW2)) * waveAmp,
-            1.0,
-            (cos(pW1 * 1.11) - 0.6 * sin(pW2 * 0.93)) * waveAmp
-          ));
-          float fresnel = pow(1.0 - clamp(dot(waveN, viewDirW), 0.0, 1.0), 3.6);
-          float channelMask = smoothstep(220.0, 1100.0, abs(vWaterWorldPos.x - 1080.0));
-          vec3 deepRiverDay = vec3(0.015, 0.085, 0.125);
-          vec3 siltDay = vec3(0.045, 0.125, 0.135);
-          vec3 deepRiverNight = vec3(0.002, 0.007, 0.016);
-          vec3 riverDayCol = mix(deepRiverDay, siltDay, channelMask * 0.42);
-          vec3 baseRiver = mix(deepRiverNight, riverDayCol, dayW);
-          vec3 skyRefl = mix(vec3(0.008, 0.020, 0.042), uWaterSkyColor * 0.42, dayW);
-          vec3 targetWater = mix(baseRiver, skyRefl, fresnel * (0.42 + 0.32 * dayW));
-          gl_FragColor.rgb = mix(gl_FragColor.rgb, targetWater, 0.62 + (1.0 - dayW) * 0.30);
-          vec3 halfV = normalize(normalize(uWaterSunDir) + viewDirW);
-          float ndh = max(dot(waveN, halfV), 0.0);
-          float sunCore = pow(ndh, 180.0);
-          float sunHalo = pow(ndh, 28.0);
+          vec2 warpF = vec2(
+            wFbm3(wpF * 0.024 + vec2(tF * 0.07, -tF * 0.05)),
+            wFbm3(wpF * 0.024 + vec2(-tF * 0.06, tF * 0.08) + vec2(4.7, 9.2))
+          );
+          float swell = wFbm3(wpF * 0.048 + warpF * 1.35 + vec2(tF * 0.08, 0.0));
+          float fineR = wFbm3(wpF * 0.21 - warpF * 0.75 + vec2(-tF * 0.15, tF * 0.11));
+          float dxW = (swell - wFbm3(wpF * 0.048 + warpF * 1.35 + vec2(0.10, 0.0))) * 2.2;
+          float dzW = (swell - wFbm3(wpF * 0.048 + warpF * 1.35 + vec2(0.0, 0.10))) * 2.2;
+          float ampW = mix(0.32, 0.52, dayW) * max(macroFadeF, 0.25);
+          vec3 waveN = normalize(vec3(dxW * ampW, 1.0, dzW * ampW));
+          float ndv = clamp(dot(waveN, viewDirW), 0.0, 1.0);
+          float fresnel = pow(max(1.0 - ndv, 1e-4), 3.0);
+          vec3 deepRiverDay = vec3(0.014, 0.054, 0.078);
+          vec3 siltDay = vec3(0.044, 0.082, 0.074);
+          vec3 riverDayCol = mix(deepRiverDay, siltDay, smoothstep(140.0, 920.0, abs(wpF.x - 1060.0)) * 0.42) * mix(0.84, 1.18, swell);
+          vec3 riverNightCol = mix(vec3(0.003, 0.010, 0.024), vec3(0.007, 0.020, 0.042), swell * 0.75);
+          vec3 baseRiver = mix(riverNightCol, riverDayCol, dayW);
+          vec3 nightSkyRefl = mix(vec3(0.010, 0.026, 0.058), uWaterSkyColor * 0.34, 0.42);
+          vec3 daySkyRefl = mix(uWaterSkyColor * 0.54, uWaterSkyColor * 0.84, fresnel);
+          vec3 targetWater = mix(baseRiver, mix(nightSkyRefl, daySkyRefl, dayW), fresnel * mix(0.64, 0.84, dayW));
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, targetWater, mix(0.84, 0.68, dayW));
+          vec3 sunDirN = normalize(uWaterSunDir);
+          float ndh = max(dot(waveN, normalize(sunDirN + viewDirW)), 0.0);
           float sunVis = dayW * (1.0 - uWaterNightFactor * 0.85);
-          gl_FragColor.rgb += vec3(1.0, 0.92, 0.76) * (sunCore * 0.85 + sunHalo * 0.14) * sunVis;
-          if (uWaterNightFactor > 0.04) {
-            float sh1 = 0.5 + 0.5 * sin(dot(vWaterWorldPos.xz, vec2(0.29, 0.41)) + uWaterTime * 1.85);
-            float sh2 = 0.5 + 0.5 * cos(dot(vWaterWorldPos.xz, vec2(-0.37, 0.23)) - uWaterTime * 1.45);
-            float sh3 = 0.5 + 0.5 * sin(dot(vWaterWorldPos.xz, vec2(0.53, -0.31)) + uWaterTime * 1.15);
-            float shimmer = mix(0.25, pow(sh1 * 0.42 + sh2 * 0.35 + sh3 * 0.23, 1.8), detailFade);
-            float shoreBand = exp(-abs(vWaterWorldPos.x - 1040.0) * 0.0020);
-            vec3 cityGlow = mix(vec3(0.03, 0.10, 0.22), vec3(0.32, 0.24, 0.16), shimmer);
-            gl_FragColor.rgb += cityGlow * (uWaterNightFactor * 0.055 * fresnel + uWaterNightFactor * 0.040 * shoreBand * shimmer);
+          vec3 sunSpecTint = mix(vec3(1.0, 0.56, 0.22), vec3(1.0, 0.95, 0.84), smoothstep(0.14, 0.52, sunDirN.y));
+          gl_FragColor.rgb += sunSpecTint * (pow(max(ndh, 1e-4), 190.0) * 0.96 + pow(max(ndh, 1e-4), 26.0) * 0.17) * sunVis;
+          if (uWaterNightFactor > 0.08) {
+            float nightStr = smoothstep(0.08, 0.45, uWaterNightFactor);
+            float sparkleOrg = pow(clamp(fineR * 0.68 + swell * 0.38, 0.0, 1.0), 2.8);
+            float softOrganic = mix(0.24, 0.26 + sparkleOrg * 0.95, max(macroFadeF, 0.22));
+            float hueMix = clamp(wFbm3(wpF * 0.015 + vec2(1.9, 6.4)), 0.0, 1.0);
+            vec3 cityTint = mix(vec3(0.32, 0.72, 1.0), mix(vec3(1.0, 0.70, 0.32), vec3(0.95, 0.36, 0.45), smoothstep(0.65, 0.92, hueMix)), smoothstep(0.25, 0.75, swell));
+            gl_FragColor.rgb += cityTint * (nightStr * softOrganic * (0.048 + 0.088 * fresnel));
           }
         }
         #include <tonemapping_fragment>`
       );
     };
-    sharedWaterMat.customProgramCacheKey = () => 'hcmc-saigon-water-v4';
+    sharedWaterMat.customProgramCacheKey = () => 'danang-pbr-water-v6';
     sharedWaterMat.userData = { isStudioShared: true };
 
     // Shared Materials for 3D Traffic Detail Tiles (TF_<TILE_ID>.glb)
@@ -3460,6 +3578,7 @@
       }
       windUniforms.uWindTime.value += dt;
       trafficTimeUniform.value += dt;
+      skyShaderUniforms.uSkyTime.value += dt;
       const dCam = typeof camDist === 'number' ? camDist : 1400;
       refreshNearbyTrafficProps(camTarget || camPos, false, dCam, Boolean(isInteracting));
       updateCityLifeMatrices(dt, dCam, Boolean(isInteracting));
